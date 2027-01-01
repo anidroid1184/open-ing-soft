@@ -35,11 +35,35 @@ No es una universidad, no representa a ninguna y no entrega títulos.
 
 ![Consulta SQL correcta, con su tabla de resultados](docs/img/sql.png)
 
+**Labs: 18 laboratorios guiados y 53 prácticas cortas**
+
+![Página de laboratorios, con dos por nivel y las prácticas de cada sección](docs/img/labs.png)
+
+**Dentro de un laboratorio: un limitador de peticiones en Go, comprobado**
+
+![Programa correcto, con la memoria y lo que mostró en pantalla](docs/img/laboratorio.png)
+
+**Quizzes: por sección, por nivel y de todo el curso**
+
+![Lista de quizzes con el mejor resultado de cada uno](docs/img/quizzes.png)
+
+**Proyectos: nueve, uno por nivel**
+
+![Lista de proyectos con su nivel y las horas que toman](docs/img/proyectos.png)
+
+**Un proyecto evaluado: qué pasó, qué falló y por qué**
+
+![Proyecto de control de gastos con 4 de 5 requisitos aprobados](docs/img/proyecto.png)
+
 **En el teléfono**
 
 | La sección | Cada respuesta | El resultado |
 | --- | --- | --- |
 | ![Actividades de la sección 5.1](docs/img/seccion.png) | ![Respuesta incorrecta, con la respuesta correcta al lado](docs/img/respuesta.png) | ![Evaluación con 20 %, pregunta por pregunta](docs/img/resultado.png) |
+
+| El taller libre | Los quizzes | Un proyecto evaluado |
+| --- | --- | --- |
+| ![Programa propio, con la memoria y la pantalla](docs/img/taller.png) | ![Quizzes del nivel 1 con sus resultados](docs/img/quizzes-telefono.png) | ![Requisitos del proyecto, aprobados y por corregir](docs/img/proyecto-telefono.png) |
 
 ## Qué tiene hoy
 
@@ -47,11 +71,31 @@ No es una universidad, no representa a ninguna y no entrega títulos.
 | --- | --- |
 | Curso completo | 9 niveles y 53 secciones, todas con contenido y biblioteca |
 | En cada sección | Lecciones, práctica, análisis y diseño, y evaluación. También un examen para adelantarla |
-| Ejercicios | 816 con calificación. De ellos, 120 son de escribir código, páginas web o consultas SQL |
+| Labs | 18 laboratorios guiados, dos por nivel, y las 53 prácticas de las secciones. También un taller libre para escribir lo que quieras |
+| Quizzes | 53 por sección, 9 por nivel y uno de todo el curso. Las preguntas cambian cada vez |
+| Proyectos | 9, uno por nivel, evaluados automáticamente desde tu GitHub |
+| Ejercicios | 897 con calificación. De ellos, 178 son de escribir código, páginas web o consultas SQL |
 | Idiomas | Español, inglés y chino |
 | Lenguajes | Python, JavaScript, Java, C++, Go y Rust |
 | Aprobar | 70 % en la evaluación de una sección, 80 % en el examen para adelantarla |
 | Progreso | Resultados y perfil, guardados en tu navegador |
+
+### Cómo se evalúan los proyectos
+
+Cada proyecto dice qué debe hacer tu programa y da un ejemplo. Lo construyes en tu computador, con el lenguaje que quieras, y lo subes a un repositorio público.
+
+1. Agregas `run.sh`, que ejecuta tu programa.
+2. Agregas un archivo de diez líneas en `.github/workflows/`, que la página te da listo para copiar.
+3. En cada `git push`, GitHub Actions prueba tu programa con casos reales: entradas raras, servidores que se caen, 50 peticiones a la vez.
+4. En la página escribes tu repositorio y ves qué requisitos pasaron, cuáles no y por qué.
+
+La página solo lee datos públicos: no pide tu cuenta ni tu clave. También puedes evaluarlo sin subirlo, con Node.js 22:
+
+```bash
+node projects/grade.mjs expenses ../mi-proyecto
+```
+
+En `projects/example/` hay un proyecto resuelto, que se evalúa solo en este repositorio.
 
 ### La ruta
 
@@ -93,6 +137,7 @@ Abre la dirección que aparece en la terminal, normalmente http://localhost:5173
 1. Haz un fork del repositorio.
 2. En **Settings > Pages**, elige **GitHub Actions** como fuente.
 3. En la pestaña **Actions**, activa los flujos y ejecuta **Site**.
+4. Para que los proyectos se evalúen con tu copia, cambia `COURSE` en `src/content/projects.ts` y el repositorio en `.github/workflows/grade.yml`.
 
 Desde ahí, cada cambio en `main` pasa las pruebas y se publica solo.
 
@@ -118,7 +163,8 @@ Los ejercicios de HTML, CSS y JavaScript se abren en un marco aislado. Los de SQ
 | --- | --- |
 | `src/lang/` | Lenguaje de las lecciones: escribir, leer, revisar, ejecutar y calificar |
 | `src/content/` | La ruta con su biblioteca y las secciones escritas |
-| `src/game/` | Progreso y resultados |
+| `src/game/` | Progreso, resultados y lectura de evaluaciones en GitHub |
+| `projects/` | Evaluador de los proyectos y un ejemplo resuelto |
 | `src/ui/` | Pantallas, diagramas, el editor y los textos |
 | `tests/` | Pruebas de cada ejercicio |
 | `scripts/` | Comparación con compiladores reales, recorrido del curso e imágenes del README |
@@ -131,6 +177,10 @@ El simulador entiende una parte común a los seis lenguajes: variables, operacio
 
 **Una lección o un ejercicio.** El contenido está en `src/content/sections/`, un archivo por nivel. Las funciones para escribirlo están en `src/content/write.ts` y los tipos de ejercicio en `src/content/types.ts`. Si agregas código, compáralo con los compiladores reales: `pnpm check:compilers all 4.1`.
 
+**Un laboratorio.** Están en `src/content/labs.ts`. Cada paso empieza donde terminó el anterior. Compruébalo con `pnpm check:compilers all labs` y `pnpm walk labs`.
+
+**Un proyecto.** Lo que se explica está en `src/content/projects.ts` y lo que se comprueba, en `projects/checks.mjs`. Las pruebas revisan que coincidan.
+
 **Un idioma.** Agrégalo a `LOCALES` en `src/content/types.ts`. TypeScript señala cada texto que falta traducir.
 
 **Un lenguaje de programación.** Agrégalo a `LANGS` en `src/lang/ast.ts` y enséñale su forma a `print.ts`, `parse.ts` y `check.ts`.
@@ -142,13 +192,13 @@ Antes de proponer un cambio, ejecuta `pnpm test` y `pnpm build`.
 Es una primera versión completa. Falta:
 
 - Que personas expertas revisen las lecciones, y que alguien que hable chino revise esa traducción.
-- Los proyectos de cada nivel están propuestos, pero la plataforma todavía no los califica.
+- Que los proyectos los use gente real: la evaluación está probada con soluciones propias, no con las de estudiantes.
 
 ## Planes a futuro
 
 - Trabajar más el diseño y las animaciones
 - Servicio web con registro, para seguir tu progreso desde cualquier dispositivo
-- Proyectos por nivel, vinculados a tu GitHub y evaluados con pruebas automáticas
+- Más proyectos por nivel
 - Ejecución real de código, con las bibliotecas de cada lenguaje
 - Más idiomas
 

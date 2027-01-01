@@ -1,0 +1,37 @@
+# Grades a project of the course. The repository of each student calls it; see the page of any project.
+name: Grade
+on:
+  workflow_call:
+    inputs:
+      project:
+        type: string
+        required: true
+      folder:
+        description: Where the project is, when it is not the whole repository
+        type: string
+        default: .
+permissions:
+  contents: read
+jobs:
+  grade:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          path: work
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          repository: anidroid1184/open-ing-soft
+          path: course
+          sparse-checkout: projects
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - run: node course/projects/grade.mjs "$PROJECT" "work/$FOLDER"
+        env:
+          PROJECT: ${{ inputs.project }}
+          FOLDER: ${{ inputs.folder }}

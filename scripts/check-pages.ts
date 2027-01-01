@@ -1,6 +1,7 @@
 // Opens every HTML exercise in Chrome: the solution must pass all its checks, and the start must not.
 import { chromium } from 'playwright-core'
 import { CONTENT } from '../src/content/index.ts'
+import { LABS } from '../src/content/labs.ts'
 import { sealed } from '../src/lang/page.ts'
 
 const browser = await chromium.launch({ executablePath: process.env.CHROME ?? '/usr/bin/google-chrome', args: ['--no-sandbox'] })
@@ -18,7 +19,7 @@ const check = (html: string) => page.evaluate((srcdoc) => new Promise<boolean[]>
 
 let count = 0
 let failed = 0
-for (const section of Object.values(CONTENT)) for (const stop of section.stops) for (const step of stop.steps) {
+for (const section of [...Object.values(CONTENT), { stops: LABS }]) for (const stop of section.stops) for (const step of stop.steps) {
   if (step.kind !== 'web') continue
   count++
   const checks = step.checks.map((c) => c[1])

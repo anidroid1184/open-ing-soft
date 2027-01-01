@@ -1,6 +1,6 @@
 // Runs the programs of every lesson with the real Python, Node, Java, C++, Go and Rust, and compares
 // them with the simulator. Needs those tools installed. Give a language to check only that one, and the start
-// of a section number to check only those: check-compilers.ts rust 3.
+// of a section number to check only those: check-compilers.ts rust 3. The guided labs are `labs`.
 import { execFile } from 'node:child_process'
 import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs'
 import { availableParallelism, tmpdir } from 'node:os'
@@ -10,13 +10,14 @@ import { LANGS, type Lang, type Stmt } from '../src/lang/ast.ts'
 import { outputOf, source } from '../src/lang/judge.ts'
 import { wholeProgram } from '../src/lang/print.ts'
 import { CONTENT } from '../src/content/index.ts'
-import type { Word } from '../src/content/types.ts'
+import { LABS } from '../src/content/labs.ts'
+import type { SectionContent, Word } from '../src/content/types.ts'
 import { PROGRAMS } from '../tests/programs.ts'
 
 const w: Word = (es) => es
 const wanted = process.argv[3] ?? ''
 const bodies: Stmt[][] = wanted && wanted !== 'programs' ? [] : Object.values(PROGRAMS)
-for (const [id, section] of Object.entries(CONTENT)) {
+for (const [id, section] of Object.entries({ ...CONTENT, labs: { stops: LABS, exam: [], examCode: [] } as SectionContent })) {
   if (!id.startsWith(wanted)) continue
   for (const step of [...section.stops.flatMap((s) => s.steps), ...section.exam.map((g) => g.make((min) => min)), ...section.examCode]) {
     if (step.kind === 'watch' || step.kind === 'predict' || step.kind === 'order') bodies.push(step.body(w))

@@ -14,7 +14,10 @@ export type Student = {
   /** Section id -> the day it was skipped with the exam. */
   skipped: Record<string, string>
   days: string[]
+  /** Project id -> the repository, and how its last evaluation ended. */
+  projects: Record<string, ProjectState>
 }
+export type ProjectState = { repo: string; ok?: string[]; no?: Record<string, string>; run?: string }
 
 const KEY = 'open-ing-soft'
 
@@ -24,7 +27,7 @@ function firstLocale(): Locale {
 }
 
 function load(): Student {
-  const fresh: Student = { name: '', locale: firstLocale(), lang: 'python', welcomed: false, done: {}, skipped: {}, days: [] }
+  const fresh: Student = { name: '', locale: firstLocale(), lang: 'python', welcomed: false, done: {}, skipped: {}, days: [], projects: {} }
   try {
     const saved = JSON.parse(localStorage.getItem(KEY) ?? '{}')
     const student = { ...fresh, ...saved }
@@ -57,6 +60,12 @@ export function finishStop(id: string, right: number, of: number) {
 }
 export const skipSection = (id: string) => update({ skipped: { ...student.skipped, [id]: today() }, days: withToday() })
 
+export function saveProject(id: string, state: ProjectState) {
+  update({ projects: { ...student.projects, [id]: state }, days: withToday() })
+}
+/** A project is approved when everything that it asks for is right. */
+export const projectDone = (s: Student, id: string) => { const p = s.projects[id]; return Boolean(p?.ok?.length && !Object.keys(p.no ?? {}).length) }
+
 const BASE = { lesson: 20, lab: 40, desk: 30, boss: 50 }
 export function pointsOf(s: Student): number {
   let total = Object.keys(s.skipped).length * 100
@@ -66,6 +75,8 @@ export function pointsOf(s: Student): number {
       if (done) total += BASE[stop.kind] + done.right * 2
     }
   }
+  for (const [id, done] of Object.entries(s.done)) if (/^(lab|quiz)-/.test(id)) total += (id[0] === 'l' ? 60 : 20) + done.right * 2
+  for (const p of Object.values(s.projects)) total += (p.ok?.length ?? 0) * 40
   return total
 }
 export function streakOf(s: Student): number {

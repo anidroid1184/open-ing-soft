@@ -1,53 +1,65 @@
 import { useCallback, useEffect, useState } from 'react'
 import { CONTENT } from './content/index.ts'
+import { PROJECTS } from './content/projects.ts'
 import { findSection, LEVELS } from './content/route.ts'
 import { LOCALES } from './content/types.ts'
+import { quizActivity, stopActivity, type Activity } from './game/activities.ts'
 import { progressOf, update, useStudent } from './game/store.ts'
 import { LANG_NAME } from './ui/Code.tsx'
 import { Icon } from './ui/icons.tsx'
 import { LOCALE_NAME, Profile, Welcome } from './ui/Panels.tsx'
 import { Player } from './ui/Player.tsx'
+import { LabsPage, QuizzesPage, Workshop } from './ui/Practice.tsx'
+import { ProjectPage, ProjectsPage } from './ui/Projects.tsx'
 import { RoutePage, SectionPage } from './ui/Route.tsx'
 import { S } from './ui/strings.ts'
 import { useText } from './ui/useText.ts'
 
-// The address keeps the open section: #section-1-1
-const sectionInAddress = () => {
-  const m = /^#section-(\d)-(\d)$/.exec(location.hash)
-  return m && findSection(`${m[1]}.${m[2]}`) ? `${m[1]}.${m[2]}` : null
+// The address keeps the open page: #section-1-1, #labs, #workshop, #quizzes, #projects or #project-search
+type Page = { name: 'route' | 'labs' | 'workshop' | 'quizzes' | 'projects' } | { name: 'section' | 'project'; id: string }
+function pageInAddress(): Page {
+  const hash = location.hash.slice(1)
+  const section = /^section-(\d)-(\d)$/.exec(hash)
+  if (section && findSection(`${section[1]}.${section[2]}`)) return { name: 'section', id: `${section[1]}.${section[2]}` }
+  const project = PROJECTS.find((p) => hash === `project-${p.id}`)
+  if (project) return { name: 'project', id: project.id }
+  return hash === 'labs' || hash === 'workshop' || hash === 'quizzes' || hash === 'projects' ? { name: hash } : { name: 'route' }
 }
+const TABS = [['route', S.navRoute, 'section'], ['labs', S.navLabs, 'workshop'], ['quizzes', S.navQuizzes, ''], ['projects', S.navProjects, 'project']] as const
 
 export function App() {
   const { t, locale, lang } = useText()
   const student = useStudent()
-  const [section, setSection] = useState(sectionInAddress)
-  const [stop, setStop] = useState<string | null>(null)
+  const [page, setPage] = useState(pageInAddress)
+  const [activity, setActivity] = useState<Activity | null>(null)
   const [panel, setPanel] = useState<null | 'welcome' | 'profile'>(null)
 
   useEffect(() => {
     const onHash = () => {
-      setSection(sectionInAddress())
-      setStop(null)
+      setPage(pageInAddress())
+      setActivity(null)
       // The page of the route may have just been drawn.
       if (/^#level-\d$/.test(location.hash)) requestAnimationFrame(() => document.querySelector(location.hash)?.scrollIntoView())
+      else scrollTo({ top: 0, behavior: 'instant' })
     }
     addEventListener('hashchange', onHash)
     return () => removeEventListener('hashchange', onHash)
   }, [])
   useEffect(() => { document.documentElement.lang = locale === 'zh' ? 'zh-Hans' : locale }, [locale])
-  useEffect(() => { document.body.classList.toggle('playing', stop !== null) }, [stop])
+  useEffect(() => { document.body.classList.toggle('playing', activity !== null) }, [activity])
 
   const go = (id: string | null) => { location.hash = id ? `section-${id.replace('.', '-')}` : 'route' }
   const resume = () => {
     const next = LEVELS.flatMap((l) => l.sections).find((s) => CONTENT[s.id] && progressOf(student, s.id) < 1)
-    go(next?.id ?? '1.3')
+    go(next?.id ?? '9.4')
   }
-  const close = useCallback(() => setStop(null), [])
+  const close = useCallback(() => setActivity(null), [])
 
   return (
     <>
       <nav className="top"><div className="bar-inner">
         <button className="brand" onClick={() => go(null)} aria-label={`open-ing-soft, ${t(S.route)}`}>open-ing-soft</button>
+        <div className="tabs">{TABS.map(([name, label, inside]) => <a key={name} href={`#${name}`} aria-current={page.name === name || page.name === inside ? 'page' : undefined}>{t(label)}</a>)}</div>
         <div>
           <button className="pill" onClick={() => setPanel('profile')} translate="no">{LANG_NAME[lang]}</button>
           <label className="pill"><select id="site-language" value={locale} aria-label={t(S.siteLanguage)} onChange={(e) => update({ locale: e.target.value as typeof locale })}>
@@ -56,9 +68,14 @@ export function App() {
           <button className="pill" onClick={() => setPanel('profile')} aria-label={t(S.profile)}><Icon name="user" size={20} /></button>
         </div>
       </div></nav>
-      {section ? <SectionPage id={section} play={setStop} back={() => go(null)} />
-        : <RoutePage open={go} start={() => (student.welcomed ? resume() : setPanel('welcome'))} />}
-      {section && stop && <Player key={stop} section={section} stop={stop} onClose={close} />}
+      {page.name === 'section' && <SectionPage id={page.id} play={(stop) => setActivity(stop === 'quiz' ? quizActivity(`quiz-${page.id}`) : stopActivity(page.id, stop))} back={() => go(null)} />}
+      {page.name === 'labs' && <LabsPage play={setActivity} />}
+      {page.name === 'workshop' && <Workshop key={lang} />}
+      {page.name === 'quizzes' && <QuizzesPage play={setActivity} />}
+      {page.name === 'projects' && <ProjectsPage />}
+      {page.name === 'project' && <ProjectPage key={page.id} id={page.id} />}
+      {page.name === 'route' && <RoutePage open={go} start={() => (student.welcomed ? resume() : setPanel('welcome'))} />}
+      {activity && <Player key={activity.id} activity={activity} onClose={close} />}
       {panel === 'welcome' && <Welcome onClose={() => setPanel(null)} onDone={() => { setPanel(null); go('1.1') }} />}
       {panel === 'profile' && <Profile onClose={() => setPanel(null)} />}
     </>

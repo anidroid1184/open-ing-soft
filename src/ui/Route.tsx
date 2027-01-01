@@ -1,6 +1,7 @@
 import { useEffect, useRef, type CSSProperties } from 'react'
 import { CONTENT } from '../content/index.ts'
 import { findSection, LEVELS, SECTION_COUNT } from '../content/route.ts'
+import { PROJECTS } from '../content/projects.ts'
 import type { StopKind } from '../content/types.ts'
 import { PASS, share, stateOf, useStudent, type SectionState } from '../game/store.ts'
 import { ACCENT, Diagram, Stack } from './Diagram.tsx'
@@ -41,7 +42,7 @@ export function RoutePage({ open, start }: { open: (section: string) => void; st
             <div className="about">
               <Diagram name={level.scene} />
               <h3><span>{t(S.level)} {level.id}</span>{t(level.title)}</h3>
-              <p><small>{t(S.project)}</small>{t(level.project)}</p>
+              <p><small>{t(S.project)}</small><a href={`#project-${PROJECTS.find((p) => p.level === level.id)!.id}`}>{t(level.project)}</a></p>
             </div>
             <ol>
               {level.sections.map((s) => (
@@ -108,6 +109,10 @@ export function SectionPage({ id, play, back }: { id: string; play: (stop: strin
           {content && <div className="exam-card">
             <h2>{t(student.skipped[id] ? S.examPassed : S.exam)}</h2><p>{t(student.skipped[id] ? S.examPassedText : S.examText)}</p>
             <button className="step quiet" onClick={() => play('exam')}>{t(S.takeExam)}</button>
+          </div>}
+          {content && <div className="exam-card">
+            <h2>{t(S.quizSection)}</h2><p>{t(S.quizSectionText)}</p>
+            <button className="step quiet" onClick={() => play('quiz')}>{t(S.takeQuiz)}</button>
           </div>}
           <h2>{t(S.library)}</h2>
           <p>{t(S.libraryText)}</p>

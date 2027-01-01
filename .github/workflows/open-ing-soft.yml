@@ -1,0 +1,14 @@
+# Grades the solved example, the same way that the repository of a student does.
+name: open-ing-soft
+on:
+  push:
+    paths: [projects/**, .github/workflows/grade.yml, .github/workflows/open-ing-soft.yml]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  grade:
+    uses: ./.github/workflows/grade.yml
+    with:
+      project: expenses
+      folder: projects/example

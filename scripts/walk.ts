@@ -1,15 +1,18 @@
 // Answers the whole course in Chrome, at the size of a phone. Every stop must end at 100 %, with no errors and nothing wider than the screen.
-// Run `pnpm build && pnpm exec vite preview` first. SITE and CHROME change the address and the browser; an argument limits the sections ("4" or "4.1").
+// Run `pnpm build && pnpm exec vite preview` first. SITE and CHROME change the address and the browser; an argument limits the sections ("4", "4.1", or "labs" for the guided labs).
 import { chromium } from 'playwright-core'
 import { CONTENT } from '../src/content/index.ts'
-import type { Word } from '../src/content/types.ts'
+import { LABS } from '../src/content/labs.ts'
+import type { Stop, Word } from '../src/content/types.ts'
 import { outputOf, source } from '../src/lang/judge.ts'
 import { printExpr } from '../src/lang/print.ts'
 
 const site = process.env.SITE ?? 'http://localhost:4173/'
 const browser = await chromium.launch({ executablePath: process.env.CHROME ?? '/usr/bin/google-chrome', args: ['--no-sandbox'] })
 const MIX = [['es', 'python'], ['en', 'rust'], ['zh', 'java'], ['es', 'cpp'], ['en', 'go'], ['zh', 'javascript']] as const
-const sections = Object.entries(CONTENT).filter(([id]) => id.startsWith(process.argv[2] ?? ''))
+const all: Record<string, Stop[]> = { ...Object.fromEntries(Object.entries(CONTENT).map(([id, { stops }]) => [id, stops])), 'labs-1': LABS.slice(0, 6), 'labs-2': LABS.slice(6, 12), 'labs-3': LABS.slice(12) }
+const sections = Object.entries(all).filter(([id]) => id.startsWith(process.argv[2] ?? ''))
+const addressOf = (id: string) => (id.startsWith('labs') ? '#labs' : `#section-${id.replace('.', '-')}`)
 let problems = 0
 let stops = 0
 const report = (...args: unknown[]) => { problems++; console.log(...args) }
@@ -23,7 +26,7 @@ async function walk(id: string, n: number) {
   const page = await context.newPage()
   page.setDefaultTimeout(6000)
   page.on('pageerror', (e) => report(id, 'error', String(e)))
-  await page.goto(`${site}#section-${id.replace('.', '-')}`)
+  await page.goto(site + addressOf(id))
   const tap = async (selector: string, text: string) => {
     const all = page.locator(selector)
     const texts = await all.evaluateAll((list) => list.map((x) => (x as HTMLButtonElement).disabled ? '' : x.textContent ?? ''))
@@ -32,11 +35,11 @@ async function walk(id: string, n: number) {
     await all.nth(at).click()
     await page.waitForTimeout(20)
   }
-  for (const [s, stop] of CONTENT[id].stops.entries()) {
+  for (const [s, stop] of all[id].entries()) {
     stops++
     let step
     try {
-      await page.locator('.activities button').nth(s).click()
+      await (id.startsWith('labs') ? page.locator(`[data-id=${stop.id}]`) : page.locator('.activities button').nth(s)).click()
       for (step of stop.steps) {
         const go = () => page.locator('.stage .step').first().click()
         if (step.kind === 'read') await go()
@@ -62,7 +65,7 @@ async function walk(id: string, n: number) {
       await page.locator('.end .row .step').last().click()
     } catch (e) {
       report(stop.id, step?.kind, locale, lang, String(e).slice(0, 300))
-      await page.goto(`${site}?${s}#section-${id.replace('.', '-')}`)
+      await page.goto(`${site}?${s}${addressOf(id)}`)
     }
   }
   await context.close()

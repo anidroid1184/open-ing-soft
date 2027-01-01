@@ -16,6 +16,10 @@ async function open(width, height, hash, state = {}) {
   return page
 }
 const shot = (page, name) => page.screenshot({ path: `docs/img/${name}.png` })
+const PROJECT = {
+  done: { ...done, 'lab-1-parking': { right: 5, of: 5 }, 'lab-1-grades': { right: 3, of: 4 }, '1.1-lab': { right: 2, of: 2 }, 'quiz-1': { right: 13, of: 15 }, 'quiz-1.1': { right: 8, of: 8 }, 'quiz-1.2': { right: 4, of: 8 } },
+  projects: { expenses: { repo: 'ana/gastos', ok: ['add', 'category', 'errors', 'readme'], no: { top: 'input:\nadd zoo 10\nadd art 10\ntop\nexpected:\nok\nok\nart\ngot:\nok\nok\nzoo' }, run: 'https://github.com/ana/gastos/actions' } },
+}
 const activity = (page, n) => page.locator('.activities button').nth(n).click()
 const next = (page) => page.locator('footer .step').click()
 
@@ -54,6 +58,31 @@ await Promise.all([
     await p.waitForSelector('.table')
     await p.waitForTimeout(600)
     await shot(p, 'sql')
+  }),
+  open(1280, 860, '#labs', PROJECT).then((p) => shot(p, 'labs')),
+  open(1280, 860, '#labs', { ...PROJECT, lang: 'go' }).then(async (p) => {
+    await p.click('[data-id=lab-7-limiter]')
+    await p.fill('#code-editor', 'requests := 7\ntokens := 5\nfor i := 0; i < requests; i++ {\n  if tokens > 0 {\n    tokens = tokens - 1\n    fmt.Println(200)\n  } else {\n    fmt.Println(429)\n  }\n}')
+    await p.locator('.stage .step').first().click()
+    await p.waitForSelector('footer')
+    await p.waitForTimeout(7000)
+    await shot(p, 'laboratorio')
+  }),
+  open(1280, 800, '#quizzes', PROJECT).then((p) => shot(p, 'quizzes')),
+  open(1280, 800, '#projects', PROJECT).then((p) => shot(p, 'proyectos')),
+  open(1280, 1000, '#project-expenses', PROJECT).then((p) => shot(p, 'proyecto')),
+  open(390, 844, '#workshop').then(async (p) => {
+    await p.locator('.split .step').click()
+    await p.waitForTimeout(6000)
+    await p.evaluate(() => scrollTo(0, 330))
+    await p.waitForTimeout(500)
+    await shot(p, 'taller')
+  }),
+  open(390, 844, '#quizzes', PROJECT).then((p) => shot(p, 'quizzes-telefono')),
+  open(390, 844, '#project-expenses', PROJECT).then(async (p) => {
+    await p.evaluate(() => document.querySelector('.project aside').scrollIntoView())
+    await p.waitForTimeout(700)
+    await shot(p, 'proyecto-telefono')
   }),
   open(1280, 800, '').then(async (p) => {
     await p.evaluate(() => document.getElementById('level-8').scrollIntoView())
