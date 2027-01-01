@@ -142,7 +142,6 @@ Antes de proponer un cambio, ejecuta `pnpm test` y `pnpm build`.
 Es una primera versión completa. Falta:
 
 - Que personas expertas revisen las lecciones, y que alguien que hable chino revise esa traducción.
-- Hacer más difíciles algunas preguntas de selección, sobre todo en los niveles 6 a 9, donde la respuesta correcta suele ser la más larga.
 - Los proyectos de cada nivel están propuestos, pero la plataforma todavía no los califica.
 
 ## Planes a futuro
