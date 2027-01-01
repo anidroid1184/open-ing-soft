@@ -202,6 +202,8 @@ The simulator understands a part that the six languages have in common: variable
 
 ## Contributing
 
+Every change goes through a pull request with automatic checks: commit messages, versions, secrets, vulnerable packages and code analysis. [CONTRIBUTING.md](CONTRIBUTING.md) explains the rules and [SECURITY.md](SECURITY.md) how to report a vulnerability.
+
 **A lesson or an exercise.** The content is in `src/content/sections/`, one file per level. The functions to write it are in `src/content/write.ts` and the kinds of exercise in `src/content/types.ts`. If you add code, compare it with the real compilers: `pnpm check:compilers all 4.1`.
 
 **A lab.** They are in `src/content/labs.ts`. Each step starts where the previous one ended. Check it with `pnpm check:compilers all labs` and `pnpm walk labs`.
