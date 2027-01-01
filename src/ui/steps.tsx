@@ -4,6 +4,7 @@ import { asPrinted, judge, outputOf, source, type Verdict } from '../lang/judge.
 import { printExpr } from '../lang/print.ts'
 import { run, type Result } from '../lang/run.ts'
 import type { Snippet, Step, Text } from '../content/types.ts'
+import { sealed } from '../lang/page.ts'
 import { runSql, type Rows } from '../lang/sql.ts'
 import { CodeView, Editor, LANG_NAME, Machine, Screen, usePlayback, WholeToggle } from './Code.tsx'
 import { Icon } from './icons.tsx'
@@ -313,17 +314,6 @@ function Type({ step, answered, onAnswer }: Props<'type'>) {
     </>
   )
 }
-
-/** The page of the student, with a script at the end that checks it and reports to this window. */
-const sealed = (page: string, checks: string[], key: string) => `${page}
-<script>
-window.addEventListener('load', async () => {
-  const results = [];
-  const wait = (ms) => new Promise((r) => setTimeout(r, ms));
-  ${checks.map((c) => `try { results.push(Boolean(await (async () => (${c}))())); } catch { results.push(false); }`).join('\n  ')}
-  parent.postMessage({ key: ${JSON.stringify(key)}, results }, '*');
-});
-<\/script>`
 
 function Web({ step, evaluation, answered, onAnswer }: Props<'web'>) {
   const { t } = useText()

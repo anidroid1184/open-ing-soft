@@ -24,7 +24,7 @@ export const code = (question: L, start: B, solution: B, hint: L, inputs?: Input
 export const web = (question: L, start: string, solution: string, checks: [L, string][], hint: L): Step => ({ kind: 'web', ask: x(question), start, solution, checks: checks.map(([l, c]) => [x(l), c]), hint: x(hint) })
 export const sql = (question: L, setup: string, tables: L, start: string, solution: string, hint: L): Step => ({ kind: 'sql', ask: x(question), setup, tables: x(tables), start, solution, hint: x(hint) })
 
-export const graded = (step: Step) => step.kind !== 'read' && step.kind !== 'watch'
+export const graded = (step: Step) => !['read', 'watch', 'code', 'web', 'sql'].includes(step.kind)
 
 /** Lessons, then practice, then analysis and design, then the evaluation. */
 export function section(id: string, lessons: [L, ...Step[]][], lab: [L, ...Step[]], desk: [L, ...Step[]], test: Step[]): SectionContent {
@@ -35,6 +35,6 @@ export function section(id: string, lessons: [L, ...Step[]][], lab: [L, ...Step[
     stop('desk', 'desk', desk),
     stop('boss', 'boss', [['Evaluación de la sección', 'Section evaluation', '本节测评'], ...test]),
   ]
-  const pool = stops.flatMap((s, lesson) => s.steps.filter((step) => graded(step) && step.kind !== 'code').map((step) => ({ lesson: Math.min(lesson, stops.length - 2), make: () => step })))
+  const pool = stops.flatMap((s, lesson) => s.steps.filter((step) => graded(step)).map((step) => ({ lesson: Math.min(lesson, stops.length - 2), make: () => step })))
   return { stops, exam: pool, examCode: stops.flatMap((s) => s.steps).filter((s) => s.kind === 'code') }
 }
