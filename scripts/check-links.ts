@@ -1,4 +1,5 @@
 // Opens every address of the library and of the real cases, and says which ones no longer work: pnpm check:links
+import { CASES } from '../src/content/cases.ts'
 import { official, moreFor } from '../src/content/library.ts'
 import { LEVELS } from '../src/content/route.ts'
 
@@ -6,6 +7,8 @@ const AGENT = 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like G
 const links = new Map<string, string>()
 for (const b of official) links.set(b.url!, b.title)
 for (const s of LEVELS.flatMap((l) => l.sections)) for (const b of [...s.library, ...moreFor(s.id)]) if (b.url) links.set(b.url, `${s.id} ${b.title}`)
+const proofs = new Map<string, string[]>()
+for (const [id, c] of Object.entries(CASES)) { links.set(c.url, `${id} case: ${c.title[1]}`); proofs.set(c.url, c.proof) }
 
 type Outcome = { state: 'ok' | 'dead' | 'unsure'; note: string }
 async function open(url: string, tries = 2): Promise<Outcome> {
@@ -14,6 +17,8 @@ async function open(url: string, tries = 2): Promise<Outcome> {
     const res = await fetch(video ? `https://www.youtube.com/oembed?format=json&url=${encodeURIComponent(url)}` : url, { headers: { 'user-agent': AGENT, accept: 'text/html,*/*' }, signal: AbortSignal.timeout(25000) })
     const body = await res.text()
     const title = video && res.ok ? JSON.parse(body).title : /<title[^>]*>([^<]*)/i.exec(body)?.[1].trim().replace(/\s+/g, ' ').slice(0, 90) ?? ''
+    const lost = res.ok && proofs.get(url)?.filter((p) => !body.replace(/<[^>]+>/g, '').replace(/&nbsp;|&#160;/g, ' ').includes(p))
+    if (lost && lost.length) return { state: 'dead', note: `the source no longer says: ${lost.join(', ')}` }
     if (res.ok) return { state: 'ok', note: `${title}${res.url !== url && !video ? ` -> ${res.url}` : ''}` }
     // Many sites refuse programs (403, 429, 503) and still work for people.
     if ([400, 404, 410].includes(res.status)) return { state: 'dead', note: String(res.status) }
