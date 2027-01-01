@@ -2,8 +2,9 @@ import { describe, expect, it } from 'vitest'
 import { LANGS, str, type Stmt } from '../src/lang/ast.ts'
 import { asPrinted, judge, outputOf, source } from '../src/lang/judge.ts'
 import { run } from '../src/lang/run.ts'
-import { section11 } from '../src/content/section-1-1.ts'
-import { section12 } from '../src/content/section-1-2.ts'
+import { CONTENT } from '../src/content/index.ts'
+import { runSql } from '../src/lang/sql.ts'
+import { PROGRAMS } from './programs.ts'
 import { LOCALES, type Step, type Word } from '../src/content/types.ts'
 
 const text = (t: string | Record<string, string>, l: string) => (typeof t === 'string' ? t : t[l])
@@ -37,9 +38,26 @@ function verify(step: Step, where: string) {
   }
 }
 
-for (const [id, section] of Object.entries({ '1.1': section11, '1.2': section12 })) {
+/** Every text exists in every language, and no question has two equal options. */
+function shape(step: Step, where: string) {
+  const texts = (v: unknown): void => {
+    if (!v || typeof v !== 'object') return
+    if ('es' in v && 'en' in v && 'zh' in v) for (const l of LOCALES) expect((v as Record<string, string>)[l]?.trim(), `${where} ${l}`).toBeTruthy()
+    else Object.values(v).forEach(texts)
+  }
+  texts(step)
+  for (const l of LOCALES) {
+    const distinct = (list: Record<string, string>[]) => expect(new Set(list.map((t) => t[l])).size, `${where} ${l} repeats: ${list.map((t) => t[l])}`).toBe(list.length)
+    if (step.kind === 'choose') { distinct([step.right, ...step.wrong]); expect(step.wrong.length, where).toBeGreaterThan(1) }
+    if (step.kind === 'sequence') distinct(step.items)
+    if (step.kind === 'sort') { distinct(step.items.map((i) => i[0])); distinct(step.buckets); expect(new Set(step.items.map((i) => i[1])), where).toEqual(new Set(step.buckets.keys())) }
+  }
+}
+
+for (const [id, section] of Object.entries(CONTENT)) {
   describe(`section ${id}`, () => {
-    for (const stop of section.stops) it(stop.id, () => stop.steps.forEach((s, i) => verify(s, `${stop.id}#${i}`)))
+    for (const stop of section.stops) it(stop.id, () => stop.steps.forEach((s, i) => { verify(s, `${stop.id}#${i}`); shape(s, `${stop.id}#${i}`) }))
+    it('databases', async () => { for (const s of section.stops.flatMap((x) => x.steps)) if (s.kind === 'sql') { const [mine, start] = [await runSql(s.setup, s.solution), await runSql(s.setup, s.start)]; expect(mine.error, s.solution).toBeUndefined(); expect(mine.rows.length, s.solution).toBeGreaterThan(0); expect(JSON.stringify(start.rows), s.solution).not.toBe(JSON.stringify(mine.rows)) } })
     it('exam', () => {
       for (let seed = 1; seed <= 25; seed++) {
         let n = seed
@@ -52,6 +70,14 @@ for (const [id, section] of Object.entries({ '1.1': section11, '1.2': section12 
   })
 }
 
+it('every piece of the language runs in every language', () => {
+  for (const [name, body] of Object.entries(PROGRAMS)) for (const lang of LANGS) {
+    const result = run(source(body, lang), lang)
+    expect(result.error, `${name} ${lang}\n${source(body, lang)}`).toBeUndefined()
+    expect(result.out.toLowerCase(), `${name} ${lang}`).toBe(run(source(body, 'python'), 'python').out.toLowerCase())
+  }
+})
+
 it('student mistakes are explained, not just rejected', () => {
   const code = (src: string, lang: (typeof LANGS)[number]) => run(src, lang).error?.code
   expect(code('int x = 3', 'java')).toBe('semicolon')
@@ -63,7 +89,9 @@ it('student mistakes are explained, not just rejected', () => {
   expect(code('int x = "a";', 'cpp')).toBe('mismatch')
   expect(code('if 1 < 2:\nprint(1)', 'python')).toBe('noIndent')
   expect(code('print(“hola”)', 'python')).toBe('curlyQuote')
-  expect(code('while True:\n    print(1)', 'python')).toBe('notYet')
+  expect(code('while True:\n    print(1)', 'python')).toBe('endless')
+  expect(code('class A:\n    print(1)', 'python')).toBe('notYet')
+  expect(code('xs = [1]\nprint(xs[3])', 'python')).toBe('range')
   expect(code('x = 1\nif x = 1:\n    print(1)', 'python')).toBe('assignInIf')
   expect(code('print("hola)', 'python')).toBe('openString')
   expect(code('println!("{}");', 'rust')).toBe('placeholders')

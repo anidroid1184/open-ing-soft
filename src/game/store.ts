@@ -6,7 +6,6 @@ import { CONTENT } from '../content/index.ts'
 // Only facts are saved: what was finished and when. Points and streaks are worked out from them.
 export type Student = {
   name: string
-  colour: string
   locale: Locale
   lang: Lang
   welcomed: boolean
@@ -17,7 +16,6 @@ export type Student = {
   days: string[]
 }
 
-export const COLOURS = ['#b9774a', '#d9a05b', '#8c6a5a', '#e58f7b', '#7f9c8a', '#9a86b8']
 const KEY = 'open-ing-soft'
 
 function firstLocale(): Locale {
@@ -26,7 +24,7 @@ function firstLocale(): Locale {
 }
 
 function load(): Student {
-  const fresh: Student = { name: '', colour: COLOURS[0], locale: firstLocale(), lang: 'python', welcomed: false, done: {}, skipped: {}, days: [] }
+  const fresh: Student = { name: '', locale: firstLocale(), lang: 'python', welcomed: false, done: {}, skipped: {}, days: [] }
   try {
     const saved = JSON.parse(localStorage.getItem(KEY) ?? '{}')
     const student = { ...fresh, ...saved }
@@ -77,8 +75,21 @@ export function streakOf(s: Student): number {
   while (s.days.includes(dayName(day))) { n++; day.setDate(day.getDate() - 1) }
   return n
 }
-export function progressOf(s: Student, section: string): number {
-  if (s.skipped[section]) return 1
+/** The share of right answers that approves an evaluation. */
+export const PASS = 0.7
+export const share = (r?: { right: number; of: number }) => (r && r.of ? r.right / r.of : 0)
+
+export type SectionState = { finished: number; stops: number; progress: number; grade: number | null; status: 'soon' | 'new' | 'open' | 'review' | 'passed' | 'skipped' }
+/** Where the student is in a section. It is passed when its evaluation is, and everything else is done. */
+export function stateOf(s: Student, section: string): SectionState {
   const stops = CONTENT[section]?.stops
-  return stops ? stops.filter((stop) => s.done[stop.id]).length / stops.length : 0
+  if (!stops) return { finished: 0, stops: 0, progress: 0, grade: null, status: 'soon' }
+  const result = s.done[stops.find((stop) => stop.kind === 'boss')!.id]
+  const grade = result ? share(result) : null
+  const failed = grade !== null && grade < PASS
+  const finished = stops.filter((stop) => s.done[stop.id]).length - (failed ? 1 : 0)
+  if (s.skipped[section]) return { finished, stops: stops.length, progress: 1, grade, status: 'skipped' }
+  const status = finished === stops.length ? 'passed' : failed ? 'review' : finished ? 'open' : 'new'
+  return { finished, stops: stops.length, progress: finished / stops.length, grade, status }
 }
+export const progressOf = (s: Student, section: string) => stateOf(s, section).progress

@@ -215,7 +215,7 @@ export const section11: SectionContent = {
       ],
     },
     {
-      id: '1.1-boss', kind: 'boss', title: tx('El bicho de los datos', 'The data bug', '数据怪虫'),
+      id: '1.1-boss', kind: 'boss', title: tx('Evaluación de la sección', 'Section evaluation', '本节测评'),
       steps: [
         { kind: 'predict', body: () => [let_('x', num(4), true), set('x', bin(ref('x'), '+', ref('x'))), print(str('x'), ref('x'))], wrong: ['8 8', 'x 4', '4 8'] },
         { kind: 'sort', ask: tx('Rápido: ¿texto o número?', 'Quick: text or number?', '快：文本还是数字？'), buckets: [tx('Texto', 'Text', '文本'), tx('Número', 'Number', '数字')], items: [[tx('"100"', '"100"', '"100"'), 0], [tx('100', '100', '100'), 1], [tx('"3 + 3"', '"3 + 3"', '"3 + 3"'), 0], [tx('0.5', '0.5', '0.5'), 1]] },

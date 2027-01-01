@@ -1,6 +1,9 @@
 import { section11 } from './section-1-1.ts'
 import { section12 } from './section-1-2.ts'
+import { level1 } from './sections/level-1.ts'
+import { level2 } from './sections/level-2.ts'
+import { level3 } from './sections/level-3.ts'
 import type { SectionContent } from './types.ts'
 
-/** Sections that can be played. The rest of the route shows its library while it is being written. */
-export const CONTENT: Record<string, SectionContent> = { '1.1': section11, '1.2': section12 }
+/** Every section that can be played, by its number. */
+export const CONTENT: Record<string, SectionContent> = { '1.1': section11, '1.2': section12, ...level1, ...level2, ...level3 }

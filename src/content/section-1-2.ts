@@ -185,7 +185,7 @@ export const section12: SectionContent = {
       ],
     },
     {
-      id: '1.2-boss', kind: 'boss', title: tx('El bicho de los bordes', 'The edge bug', '边界怪虫'),
+      id: '1.2-boss', kind: 'boss', title: tx('Evaluación de la sección', 'Section evaluation', '本节测评'),
       steps: [
         { kind: 'predict', body: () => [let_('n', num(18)), if_(bin(ref('n'), '>', num(18)), [print(str('A'))], [print(str('B'))])], wrong: ['A', 'A\nB'] },
         { kind: 'predict', body: () => [let_('a', num(4), true), if_(bin(ref('a'), '<', num(5)), [set('a', bin(ref('a'), '+', num(10)))]), if_(bin(ref('a'), '>', num(12)), [set('a', bin(ref('a'), '*', num(2)))]), print(ref('a'))], wrong: ['14', '4', '8'], why: tx('Son dos if separados: el segundo ve el valor que dejó el primero.', 'They are two separate ifs: the second sees the value left by the first.', '这是两个独立的 if：第二个看到的是第一个留下的值。') },

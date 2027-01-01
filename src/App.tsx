@@ -2,8 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { CONTENT } from './content/index.ts'
 import { findSection, LEVELS } from './content/route.ts'
 import { LOCALES } from './content/types.ts'
-import { pointsOf, progressOf, streakOf, update, useStudent } from './game/store.ts'
-import { Chigui } from './ui/Chigui.tsx'
+import { progressOf, update, useStudent } from './game/store.ts'
 import { LANG_NAME } from './ui/Code.tsx'
 import { Icon } from './ui/icons.tsx'
 import { LOCALE_NAME, Profile, Welcome } from './ui/Panels.tsx'
@@ -26,7 +25,12 @@ export function App() {
   const [panel, setPanel] = useState<null | 'welcome' | 'profile'>(null)
 
   useEffect(() => {
-    const onHash = () => { setSection(sectionInAddress()); setStop(null) }
+    const onHash = () => {
+      setSection(sectionInAddress())
+      setStop(null)
+      // The page of the route may have just been drawn.
+      if (/^#level-\d$/.test(location.hash)) requestAnimationFrame(() => document.querySelector(location.hash)?.scrollIntoView())
+    }
     addEventListener('hashchange', onHash)
     return () => removeEventListener('hashchange', onHash)
   }, [])
@@ -42,18 +46,16 @@ export function App() {
 
   return (
     <>
-      <nav className="top">
-        <button className="brand" onClick={() => go(null)} aria-label={`open-ing-soft, ${t(S.route)}`}><Chigui size={40} /><span>open-ing-soft</span></button>
+      <nav className="top"><div className="bar-inner">
+        <button className="brand" onClick={() => go(null)} aria-label={`open-ing-soft, ${t(S.route)}`}>open-ing-soft</button>
         <div>
           <button className="pill" onClick={() => setPanel('profile')} translate="no">{LANG_NAME[lang]}</button>
           <label className="pill"><select id="site-language" value={locale} aria-label={t(S.siteLanguage)} onChange={(e) => update({ locale: e.target.value as typeof locale })}>
             {LOCALES.map((l) => <option key={l} value={l}>{LOCALE_NAME[l]}</option>)}
           </select></label>
-          <button className="pill score" onClick={() => setPanel('profile')} aria-label={`${t(S.profile)}: ${pointsOf(student)} ${t(S.points)}, ${t(S.streak)} ${streakOf(student)}`}>
-            <Icon name="flame" size={18} solid />{streakOf(student)}<Icon name="star" size={18} solid />{pointsOf(student)}
-          </button>
+          <button className="pill" onClick={() => setPanel('profile')} aria-label={t(S.profile)}><Icon name="user" size={20} /></button>
         </div>
-      </nav>
+      </div></nav>
       {section ? <SectionPage id={section} play={setStop} back={() => go(null)} />
         : <RoutePage open={go} start={() => (student.welcomed ? resume() : setPanel('welcome'))} />}
       {section && stop && <Player key={stop} section={section} stop={stop} onClose={close} />}

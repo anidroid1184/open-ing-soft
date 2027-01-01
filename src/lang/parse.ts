@@ -1,11 +1,11 @@
-import { LangError, type Expr, type Lang, type Op, type Stmt, type Type } from './ast.ts'
+import { LangError, listOf, type Expr, type Lang, type Op, type Param, type Scalar, type Stmt, type Type } from './ast.ts'
+import { MAIN_START } from './print.ts'
 
 type Token = { t: 'id' | 'num' | 'str' | 'op' | 'template' | 'indent' | 'dedent' | 'nl' | 'end'; v: string; line: number; nl: boolean }
 
-const OPS = ['===', '!==', ':=', '==', '!=', '<=', '>=', '&&', '||', '+=', '-=', '*=', '/=', '%=', '++', '--', '<<', '::', '->',
+const OPS = ['//=', '===', '!==', ':=', '==', '!=', '<=', '>=', '&&', '||', '+=', '-=', '*=', '/=', '%=', '++', '--', '<<', '::', '->', '=>', '..=', '..',
   '+', '-', '*', '/', '%', '=', '<', '>', '!', '(', ')', '{', '}', '[', ']', ',', ';', ':', '.', '&']
-const LATER = new Set(['for', 'while', 'loop', 'def', 'function', 'func', 'fn', 'class', 'struct', 'import', 'from', 'return',
-  'switch', 'match', 'do', 'try', 'input', 'enum', 'range', 'len', 'format'])
+const LATER = new Set(['loop', 'class', 'struct', 'import', 'from', 'switch', 'match', 'do', 'try', 'input', 'enum', 'format', 'lambda', 'break', 'continue'])
 const PRINT_WORD: Record<Lang, string> = {
   python: 'print()', javascript: 'console.log()', java: 'System.out.println()', cpp: 'cout <<', go: 'fmt.Println()', rust: 'println!()',
 }
@@ -41,6 +41,8 @@ function tokenize(source: string, lang: Lang): Token[] {
       }
       if ('“”‘’«»＂'.includes(c)) throw new LangError('curlyQuote', line, { found: c })
       const template = (python && /^[fF]["']/.test(raw.slice(i))) || (lang === 'javascript' && c === '`')
+      // A lifetime of Rust, like &'static str, says nothing that this simulator needs.
+      if (lang === 'rust' && raw.startsWith("'static", i)) { i += 7; continue }
       if (c === '"' || c === "'" || template) {
         if (template && c !== '`') i++
         const quote = raw[i]
@@ -72,7 +74,7 @@ function tokenize(source: string, lang: Lang): Token[] {
         i = j
         continue
       }
-      const op = OPS.find((o) => raw.startsWith(o, i))
+      const op = python && raw.startsWith('//', i) && !raw.startsWith('//=', i) ? '//' : OPS.find((o) => raw.startsWith(o, i))
       if (!op) throw new LangError('unexpected', line, { found: c })
       push('op', op)
       i += op.length
@@ -90,11 +92,15 @@ const TYPES: Record<string, Type> = {
   float64: 'float', String: 'str', string: 'str', str: 'str', bool: 'bool', boolean: 'bool',
 }
 
+const SCALARS: Record<string, Scalar> = { int: 'int', i32: 'int', Integer: 'int', double: 'float', float64: 'float', f64: 'float', Double: 'float', string: 'str', String: 'str', str: 'str', bool: 'bool', boolean: 'bool', Boolean: 'bool' }
+
 export function parse(source: string, lang: Lang): Stmt[] {
   const toks = tokenize(source, lang)
   const python = lang === 'python'
   const needsSemicolon = lang === 'java' || lang === 'cpp' || lang === 'rust'
-  const known = new Set<string>()
+  let known = new Set<string>()
+  const functions = new Set([...source.matchAll(/(?:\bdef|\bfunction|\bfunc|\bfn|\bstatic\s+[\w<>]+|^\s*(?:int|double|bool|string|void|vector<\w+>))\s+([\p{L}_][\p{L}\p{N}_]*)\s*\(/gmu)].map((m) => m[1]))
+  functions.delete('main')
   let p = 0
 
   const peek = (n = 0) => toks[Math.min(p + n, toks.length - 1)]
@@ -126,18 +132,89 @@ export function parse(source: string, lang: Lang): Stmt[] {
     }
     return a
   }
+  const items = (close: string): Expr[] => {
+    const list: Expr[] = []
+    while (!is(close)) {
+      list.push(expr())
+      if (!take(',')) break
+    }
+    expect(close)
+    return list
+  }
+  const listType = (): Scalar => {
+    const t = peek()
+    const type = SCALARS[t.v]
+    if (!type) throw new LangError('unexpected', t.line, { found: show(t) || '…' })
+    p++
+    return type
+  }
+  /** What can follow a value: an index, its size, or a cast that Rust asks for. */
   const primary = (): Expr => {
+    let e = atom()
+    for (;;) {
+      const line = peek().line
+      if (is('[') && !peek().nl) {
+        p++
+        const i = expr()
+        expect(']')
+        e = { k: 'idx', a: e, i, line }
+      } else if (is('.') && !peek().nl) {
+        p++
+        const word = name()
+        if (lang === 'java' && word === 'get') { expect('('); const i = expr(); expect(')'); e = { k: 'idx', a: e, i, line } }
+        else if (lang === 'java' && word === 'equals') { expect('('); const b = expr(); expect(')'); e = { k: 'bin', op: '==', a: e, b, line } }
+        else if (lang === 'javascript' && word === 'length') e = { k: 'len', a: e, line }
+        else if (((lang === 'java' || lang === 'cpp') && word === 'size') || (lang === 'rust' && word === 'len')) { expect('('); expect(')'); e = { k: 'len', a: e, line } }
+        else if (lang === 'rust' && word === 'iter') { expect('('); expect(')') }
+        else throw new LangError('notYet', line, { found: `.${word}` })
+      } else if (lang === 'rust' && is('as') && ['usize', 'i32', 'f64'].includes(peek(1).v)) {
+        const float = peek(1).v === 'f64'
+        p += 2
+        if (float) e = { k: 'bin', op: '*', a: { k: 'num', v: 1, float: true }, b: e, line, cast: true }
+      } else return e
+    }
+  }
+  const atom = (): Expr => {
     const t = peek()
     if (t.t === 'num') { p++; return { k: 'num', v: Number(t.v), float: t.v.includes('.') } }
     if (t.t === 'str') { p++; return { k: 'str', v: t.v } }
     if (t.t === 'template') { p++; return template(t.v, t.line, lang === 'javascript') }
+    if (lang === 'cpp' && is('(') && is('int', 1) && is(')', 2)) { p += 3; return primary() }
     if (take('(')) { const e = expr(); expect(')'); return e }
+    if ((python || lang === 'javascript') && take('[')) return { k: 'list', items: items(']') }
+    if (lang === 'cpp' && take('{')) return { k: 'list', items: items('}') }
+    if (lang === 'go' && is('[') && is(']', 1)) { p += 2; const type = listType(); expect('{'); return { k: 'list', items: items('}'), t: type } }
+    if (lang === 'rust' && is('&')) { p++; take('mut'); return primary() }
     if (take('-')) return { k: 'neg', a: primary() }
     if (!python && take('!')) return { k: 'not', a: primary(), line: t.line }
     if (t.t === 'id') {
       const [yes, no] = python ? ['True', 'False'] : ['true', 'false']
       if (t.v === yes || t.v === no) { p++; return { k: 'bool', v: t.v === yes } }
       if (/^(true|false)$/i.test(t.v)) throw new LangError('boolCase', t.line, { want: /^t/i.test(t.v) ? yes : no, found: t.v })
+      if (lang === 'rust' && is('vec') && is('!', 1)) { p += 2; expect('['); return { k: 'list', items: items(']') } }
+      if (lang === 'rust' && is('Vec') && is('::', 1)) { p += 2; expect('new'); expect('('); expect(')'); return { k: 'list', items: [] } }
+      if (lang === 'java' && is('new')) {
+        p++
+        expect('ArrayList')
+        if (take('<')) { if (!is('>')) listType(); expect('>') }
+        expect('(')
+        if (take(')')) return { k: 'list', items: [] }
+        const inside = expr()
+        expect(')')
+        return inside
+      }
+      if (lang === 'java' && (is('List') || is('Arrays')) && is('.', 1)) { p += 2; if (!take('of')) expect('asList'); expect('('); return { k: 'list', items: items(')') } }
+      if ((python || lang === 'go') && is('len') && is('(', 1)) { p += 2; const a = expr(); expect(')'); return { k: 'len', a, line: t.line } }
+      if (lang === 'javascript' && is('Math') && is('.', 1)) {
+        p += 2
+        if (!take('floor')) expect('trunc')
+        expect('(')
+        const e = expr()
+        expect(')')
+        if (e.k === 'bin' && e.op === '/') return { ...e, op: 'div' }
+        throw new LangError('notYet', t.line, { found: 'Math.floor' })
+      }
+      if (functions.has(t.v) && is('(', 1)) { p += 2; return { k: 'call', f: t.v, args: items(')'), line: t.line } }
       if (LATER.has(t.v) || (is('(', 1) && !known.has(t.v))) throw new LangError('notYet', t.line, { found: t.v })
       p++
       return { k: 'var', n: t.v, line: t.line }
@@ -145,7 +222,7 @@ export function parse(source: string, lang: Lang): Stmt[] {
     const line = (t.nl || t.t === 'nl' || t.t === 'end') && p > 0 ? toks[p - 1].line : t.line
     throw new LangError('unexpected', line, { found: show(t) || '…' })
   }
-  const product = binary(primary, { '*': '*', '/': '/', '%': '%' })
+  const product = binary(primary, python ? { '*': '*', '/': '/', '//': 'div', '%': '%' } : { '*': '*', '/': '/', '%': '%' })
   const sum = binary(product, { '+': '+', '-': '-' })
   const compare = binary(sum, lang === 'javascript'
     ? { '===': '==', '!==': '!=', '==': '==', '!=': '!=', '<': '<', '<=': '<=', '>': '>', '>=': '>=' }
@@ -210,6 +287,7 @@ export function parse(source: string, lang: Lang): Stmt[] {
       while (take('<<')) {
         if (is('std') && is('::', 1)) p += 2
         if (take('endl')) { newline = true; continue }
+        if (take('boolalpha')) continue
         const e = sum()
         if (e.k === 'str' && e.v.endsWith('\n') && !is('<<')) { newline = true; e.v = e.v.slice(0, -1) }
         list.push(e)
@@ -250,15 +328,31 @@ export function parse(source: string, lang: Lang): Stmt[] {
 
   const declare = (n: string, e: Expr, mut: boolean, line: number, t?: Type): Stmt => {
     known.add(n)
+    if (e.k === 'list' && !e.t && t?.[0] === '[') e.t = t.replace(/[[\]]/g, '') as Scalar
     return { k: 'let', n, e, mut, line, t }
   }
   const typeName = (): Type => {
-    take('&')
+    if (take('&')) { if (take("'")) name(); take('mut') }
+    if (is('List') || is('ArrayList') || is('vector') || is('Vec')) { p++; expect('<'); take('&'); const type = listType(); expect('>'); return listOf(type) }
+    if (take('[')) { if (lang === 'go') expect(']'); take('&'); const type = listType(); if (lang === 'rust') expect(']'); return listOf(type) }
     const t = peek()
     const type = TYPES[t.v]
     if (!type) throw new LangError('unexpected', t.line, { found: show(t) || '…' })
     p++
     return type
+  }
+
+  /** xs.append(1), xs.pop() and their relatives. */
+  const change = (line: number): Stmt => {
+    const n = name()
+    expect('.')
+    const word = name()
+    expect('(')
+    if (word === { python: 'append', javascript: 'push', java: 'add', cpp: 'push_back', go: '', rust: 'push' }[lang]) { const e = expr(); expect(')'); return { k: 'push', n, e, line } }
+    if (lang === 'java' && word === 'set') { const i = expr(); expect(','); const e = expr(); expect(')'); return { k: 'put', n, i, e, line } }
+    if (lang === 'java' && word === 'remove') { expr(); expect(')'); return { k: 'pop', n, line } }
+    if (word === { python: 'pop', javascript: 'pop', java: 'removeLast', cpp: 'pop_back', go: '', rust: 'pop' }[lang]) { expect(')'); return { k: 'pop', n, line } }
+    throw new LangError('notYet', line, { found: `.${word}` })
   }
 
   const simple = (): Stmt => {
@@ -267,6 +361,7 @@ export function parse(source: string, lang: Lang): Stmt[] {
     const out = printStatement()
     if (out) return out
     if (t.t !== 'id') throw new LangError('unexpected', line, { found: show(t) || '…' })
+    if (take('return')) return is(';') || is('}') || peek().nl || peek().t === 'nl' ? { k: 'return', line } : { k: 'return', e: expr(), line }
     if (LATER.has(t.v)) throw new LangError('notYet', line, { found: t.v })
     if (!known.has(t.v) && !is('=', 1) && PRINT_HEADS.has(t.v)) throw new LangError('printName', line, { want: PRINT_WORD[lang], found: t.v })
 
@@ -297,7 +392,7 @@ export function parse(source: string, lang: Lang): Stmt[] {
     if (lang === 'java' || lang === 'cpp') {
       let constant = take('final') || take('const')
       if (is('std') && is('::', 1)) p += 2
-      if (peek().t === 'id' && peek(1).t === 'id') {
+      if (peek().t === 'id' && (peek(1).t === 'id' || (/^(List|ArrayList|vector)$/.test(peek().v) && is('<', 1)))) {
         const auto = take('auto') || take('var')
         const type = auto ? undefined : typeName()
         if (take('const')) constant = true
@@ -307,7 +402,34 @@ export function parse(source: string, lang: Lang): Stmt[] {
       }
     }
 
+    if (functions.has(t.v) && is('(', 1)) return { k: 'do', e: primary(), line }
+    if (known.has(t.v) && is('.', 1)) return change(line)
+    if (known.has(t.v) && is('[', 1)) {
+      const n = name()
+      p++
+      const i = expr()
+      expect(']')
+      for (const op of ['+', '-', '*', '/', '%'] as const) {
+        if (take(`${op}=`)) return { k: 'put', n, i, e: { k: 'bin', op, a: { k: 'idx', a: { k: 'var', n, line }, i, line }, b: expr(), line }, line }
+      }
+      if (!python && lang !== 'rust' && (is('++') || is('--'))) {
+        const op = toks[p++].v === '++' ? '+' : '-'
+        return { k: 'put', n, i, e: { k: 'bin', op, a: { k: 'idx', a: { k: 'var', n, line }, i, line }, b: { k: 'num', v: 1, float: false }, line }, line }
+      }
+      expect('=')
+      return { k: 'put', n, i, e: expr(), line }
+    }
+
     const n = name()
+    if (lang === 'go' && is('=') && is('append', 1) && is('(', 2) && is(n, 3)) { p += 4; expect(','); const e = expr(); expect(')'); return { k: 'push', n, e, line } }
+    if (lang === 'go' && is('=') && is(n, 1) && is('[', 2) && is(':', 3)) {
+      p += 4
+      const size = expr()
+      expect(']')
+      if (size.k === 'bin' && size.op === '-' && size.a.k === 'len') return { k: 'pop', n, line }
+      throw new LangError('notYet', line, { found: '[:]' })
+    }
+    if (python && take('//=')) return { k: 'set', n, e: { k: 'bin', op: 'div', a: { k: 'var', n, line }, b: expr(), line }, line }
     if (python && take(':')) {
       const type = typeName()
       expect('=')
@@ -355,7 +477,6 @@ export function parse(source: string, lang: Lang): Stmt[] {
 
   const ifStatement = (): Stmt => {
     const line = toks[p - 1].line
-    const parens = lang === 'javascript' || lang === 'java' || lang === 'cpp'
     if (parens) expect('(')
     const c = expr()
     if (is('=')) throw new LangError('assignInIf', line)
@@ -373,8 +494,130 @@ export function parse(source: string, lang: Lang): Stmt[] {
     return { k: 'if', c, then, other, line }
   }
 
+  const parens = lang === 'javascript' || lang === 'java' || lang === 'cpp'
+  const whileStatement = (line: number): Stmt => {
+    if (parens) expect('(')
+    const c = expr()
+    if (is('=')) throw new LangError('assignInIf', line)
+    if (parens) expect(')')
+    if (python) expect(':')
+    return { k: 'while', c, body: block(), line }
+  }
+  const forStatement = (): Stmt => {
+    const line = toks[p - 1].line
+    if (python || lang === 'rust') {
+      take('&')
+      const n = name()
+      known.add(n)
+      expect('in')
+      if (python && take('range')) {
+        const list = args()
+        if (list.length < 1 || list.length > 2) throw new LangError('notYet', line, { found: 'range' })
+        expect(':')
+        const [from, to]: Expr[] = list.length === 1 ? [{ k: 'num', v: 0, float: false }, list[0]] : list
+        return { k: 'for', n, from, to, body: block(), line }
+      }
+      const first = is('(') && lang === 'rust' ? primary() : expr()
+      if (lang === 'rust' && (is('..') || is('..='))) {
+        const closed = toks[p++].v === '..='
+        let to = expr()
+        if (closed) to = { k: 'bin', op: '+', a: to, b: { k: 'num', v: 1, float: false }, line }
+        return { k: 'for', n, from: first, to, body: block(), line }
+      }
+      if (python) expect(':')
+      return { k: 'each', n, list: first, body: block(), line }
+    }
+    if (parens) expect('(')
+    // Go writes while as for, and walks a list with range.
+    if (lang === 'go' && !is(':=', 1) && !is(',', 1)) return whileStatement(line)
+    if (lang === 'go' && is(',', 1)) {
+      expect('_')
+      p++
+      const n = name()
+      known.add(n)
+      expect(':=')
+      expect('range')
+      const over = expr()
+      return { k: 'each', n, list: over, body: block(), line }
+    }
+    if (lang !== 'go') {
+      if (lang === 'javascript') { if (!take('let') && !take('var')) expect('const') }
+      else { take('const'); if (!take('auto') && !take('var')) typeName(); take('&') }
+    }
+    const n = name()
+    known.add(n)
+    if (lang === 'javascript' ? take('of') : lang !== 'go' && take(':')) {
+      const over = expr()
+      expect(')')
+      return { k: 'each', n, list: over, body: block(), line }
+    }
+    if (!take(':=')) expect('=')
+    if (lang === 'go' && take('range')) {
+      const to = expr()
+      return { k: 'for', n, from: { k: 'num', v: 0, float: false }, to, body: block(), line }
+    }
+    const from = expr()
+    expect(';')
+    const c = expr()
+    if (c.k !== 'bin' || c.a.k !== 'var' || c.a.n !== n || (c.op !== '<' && c.op !== '<=')) throw new LangError('notYet', line, { found: 'for' })
+    expect(';')
+    if (take('++')) expect(n)
+    else {
+      expect(n)
+      if (take('+=')) { if (peek().v !== '1') throw new LangError('notYet', line, { found: '+=' }); p++ } else expect('++')
+    }
+    if (parens) expect(')')
+    const to: Expr = c.op === '<=' ? { k: 'bin', op: '+', a: c.b, b: { k: 'num', v: 1, float: false }, line } : c.b
+    return { k: 'for', n, from, to, body: block(), line }
+  }
+
+  const functionStatement = (): Stmt => {
+    const line = peek().line
+    let ret: Type | undefined
+    if (python || lang === 'javascript' || lang === 'go' || lang === 'rust') p++
+    else {
+      take('public')
+      take('static')
+      if (!take('void')) ret = typeName()
+    }
+    const n = name()
+    expect('(')
+    const outer = known
+    known = new Set(python ? outer : [])
+    const params: Param[] = []
+    while (!is(')')) {
+      let t: Type | undefined
+      if (lang === 'java' || lang === 'cpp') { take('const'); t = typeName(); take('&') }
+      const param = name()
+      if ((python || lang === 'rust') && take(':')) t = typeName()
+      if (lang === 'go') t = typeName()
+      if (lang === 'rust' && !t) expect(':')
+      known.add(param)
+      params.push({ n: param, t })
+      if (!take(',')) break
+    }
+    expect(')')
+    if ((python || lang === 'rust') && take('->')) ret = typeName()
+    if (lang === 'go' && !is('{')) ret = typeName()
+    if (python) expect(':')
+    const body = block()
+    known = outer
+    return { k: 'fn', n, params, ret, body, line }
+  }
+  const startsFunction = () => {
+    if (is('def') || is('function') || is('func') || is('fn')) return true
+    if (lang === 'java') return is('static') || is('public')
+    if (lang !== 'cpp' || peek().t !== 'id' || is('return')) return false
+    let q = 1
+    if (is('<', q)) q += 3
+    return peek(q).t === 'id' && functions.has(peek(q).v) && is('(', q + 1)
+  }
+
   const statement = (): Stmt => {
     if (peek().t === 'indent') throw new LangError('indent', peek().line)
+    if (startsFunction()) return functionStatement()
+    if (lang !== 'go' && take('while')) return whileStatement(toks[p - 1].line)
+    if (take('for')) return forStatement()
     if (take('if')) return ifStatement()
     if (is('else') || is('elif')) throw new LangError('unexpected', peek().line, { found: peek().v })
     const s = simple()
@@ -390,8 +633,20 @@ export function parse(source: string, lang: Lang): Stmt[] {
   }
 
   const program: Stmt[] = []
+  const wrapped = MAIN_START.test(source)
   while (peek().t !== 'end') {
     if (!python && take(';')) continue
+    if (wrapped) {
+      // The student sees main: its lines are the program, and the functions stay around it.
+      const start = p
+      while (peek().t === 'id' && !is('main')) p++
+      if (take('main')) {
+        while (!is('{') && peek().t !== 'end') p++
+        program.push(...block())
+        continue
+      }
+      p = start
+    }
     program.push(statement())
   }
   return program

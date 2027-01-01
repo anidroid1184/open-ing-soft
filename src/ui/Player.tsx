@@ -1,33 +1,31 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { CONTENT } from '../content/index.ts'
-import { PLACES } from './scenes.tsx'
 import { findSection } from '../content/route.ts'
-import type { Step } from '../content/types.ts'
-import { finishStop, skipSection } from '../game/store.ts'
-import { Bug, Chigui } from './Chigui.tsx'
+import type { Step, Text } from '../content/types.ts'
+import { finishStop, PASS, skipSection } from '../game/store.ts'
+import { ACCENT } from './Diagram.tsx'
 import { Icon } from './icons.tsx'
 import { StepView, type Answer } from './steps.tsx'
 import { S } from './strings.ts'
 import { useText } from './useText.ts'
 
-const HEARTS = 3
 const EXAM_QUESTIONS = 10
-const EXAM_PASS = 9
+const EXAM_PASS = 0.8
 
 type Queued = { step: Step; first: boolean; lesson?: number }
+type Result = { title: Text; ok: boolean; answer?: ReactNode; mine?: ReactNode; why?: Text }
+
+const isGraded = (step: Step) => step.kind !== 'watch' && step.kind !== 'read'
+const titleOf = (step: Step): Text => (step.kind === 'watch' || step.kind === 'read' ? step.title : step.ask ?? S.predict)
 
 function examSteps(section: string): Queued[] {
-  const { exam, examCode } = CONTENT[section]
+  const { stops, exam, examCode } = CONTENT[section]
   const random = (min: number, max: number) => min + Math.floor(Math.random() * (max - min + 1))
   const pool = [...exam]
   while (pool.length > EXAM_QUESTIONS) pool.splice(random(0, pool.length - 1), 1)
   const code = examCode[random(0, examCode.length - 1)]
-  return [...pool.map((g) => ({ step: g.make(random), first: true, lesson: g.lesson })), { step: code, first: true, lesson: 3 }]
-}
-
-export function Confetti() {
-  const bits = useMemo(() => Array.from({ length: 60 }, (_, i) => ({ x: Math.random() * 100, d: Math.random() * 0.9, r: Math.random() * 720 - 360, c: ['#ff7a59', '#ffc94d', '#4fb8a6', '#4aa3e0', '#e26fa5'][i % 5], s: 1.8 + Math.random() * 1.6 })), [])
-  return <div className="confetti" aria-hidden="true">{bits.map((b, i) => <i key={i} style={{ left: `${b.x}%`, background: b.c, animationDelay: `${b.d}s`, animationDuration: `${b.s}s`, '--r': `${b.r}deg` } as React.CSSProperties} />)}</div>
+  const lab = stops.findIndex((s) => s.kind === 'lab')
+  return [...pool.map((g) => ({ step: g.make(random), first: true, lesson: g.lesson })), ...(code ? [{ step: code as Step, first: true, lesson: lab }] : [])]
 }
 
 export function Player({ section, stop, onClose }: { section: string; stop: string; onClose: () => void }) {
@@ -35,21 +33,23 @@ export function Player({ section, stop, onClose }: { section: string; stop: stri
   const exam = stop === 'exam'
   const content = CONTENT[section]
   const current = content.stops.find((s) => s.id === stop)
-  const boss = current?.kind === 'boss'
-  const place = PLACES[findSection(section)!.level.scene]
+  const evaluation = exam || current?.kind === 'boss'
+  const { level } = findSection(section)!
 
   const begin = (): Queued[] => (exam ? examSteps(section) : current!.steps.map((step) => ({ step, first: true })))
   const [queue, setQueue] = useState(begin)
   const [at, setAt] = useState(0)
   const [answered, setAnswered] = useState<Answer | null>(null)
-  const [right, setRight] = useState(0)
-  const [hearts, setHearts] = useState(HEARTS)
+  const [results, setResults] = useState<Result[]>([])
   const [missed, setMissed] = useState<number[]>([])
-  const [end, setEnd] = useState<null | 'done' | 'lost' | 'passed' | 'failed'>(null)
+  const [ended, setEnded] = useState(false)
   const box = useRef<HTMLElement>(null)
-  const total = queue.filter((q) => q.first).length
+  const total = queue.filter((q) => q.first && isGraded(q.step)).length
+  const right = results.filter((r) => r.ok).length
+  const grade = total ? right / total : 1
+  const passed = grade >= (exam ? EXAM_PASS : PASS)
 
-  useEffect(() => { box.current?.scrollTo({ top: 0 }) }, [at, end])
+  useEffect(() => { box.current?.scrollTo({ top: 0 }) }, [at, ended])
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose() }
     addEventListener('keydown', onKey)
@@ -57,77 +57,79 @@ export function Player({ section, stop, onClose }: { section: string; stop: stri
   }, [onClose])
 
   const item = queue[at]
+  const graded = isGraded(item.step)
   const answer = (a: Answer) => {
     if (answered) return
     setAnswered(a)
-    if (a.ok && item.first) setRight(right + 1)
-    if (!a.ok) {
-      if (exam) setMissed([...missed, item.lesson ?? 0])
-      // What was missed comes back at the end. Code is already solved when it gets here.
-      else if (item.step.kind !== 'code') {
-        setQueue([...queue, { step: item.step, first: false }])
-        if (boss) setHearts(hearts - 1)
-      }
-    }
+    if (!graded) return
+    if (item.first) setResults([...results, { title: titleOf(item.step), ...a }])
+    if (a.ok) return
+    if (exam) setMissed([...missed, item.lesson ?? 0])
+    // In a lesson, what was missed comes back at the end. An evaluation is answered only once.
+    else if (!evaluation && !a.solved) setQueue([...queue, { step: item.step, first: false }])
   }
   const next = () => {
     setAnswered(null)
-    if (boss && hearts <= 0) return setEnd('lost')
     if (at + 1 < queue.length) return setAt(at + 1)
-    if (exam) {
-      const passed = right >= EXAM_PASS
-      if (passed) skipSection(section)
-      return setEnd(passed ? 'passed' : 'failed')
-    }
-    finishStop(stop, right, total)
-    setEnd('done')
+    if (exam) { if (passed) skipSection(section) } else finishStop(stop, right, total)
+    setEnded(true)
   }
-  const again = () => { setQueue(begin()); setAt(0); setRight(0); setHearts(HEARTS); setMissed([]); setAnswered(null); setEnd(null) }
+  const again = () => { setQueue(begin()); setAt(0); setResults([]); setMissed([]); setAnswered(null); setEnded(false) }
 
-  const progress = end ? 1 : (at + (answered ? 1 : 0)) / queue.length
-  const watching = item.step.kind === 'watch'
-  const solvedCode = item.step.kind === 'code' && !exam
-  const good = answered && (answered.ok || solvedCode)
+  const progress = ended ? 1 : (at + (answered ? 1 : 0)) / queue.length
+  const good = answered?.ok
+  const heading = exam ? (passed ? S.examPassed : S.examFailed) : evaluation ? (passed ? S.bossDone : S.bossLost) : S.done
 
   return (
-    <div className="player" role="dialog" aria-modal="true" style={{ '--accent': place.accent } as React.CSSProperties}>
+    <div className="player" role="dialog" aria-modal="true" style={{ '--accent': ACCENT[level.scene] } as React.CSSProperties}>
       <header>
         <button className="round" onClick={onClose} aria-label={t(S.leave)}><Icon name="close" /></button>
         <div className="bar"><i style={{ width: `${progress * 100}%` }} /></div>
-        {boss && <div className="hearts" aria-label={`${hearts}/${HEARTS}`}>{Array.from({ length: HEARTS }, (_, i) => <span key={i} className={i < hearts ? '' : 'gone'}><Icon name="heart" size={22} solid /></span>)}</div>}
+        <div className="tally" aria-live="polite"><span className="ok"><Icon name="check" size={16} />{right}</span><span className="no"><Icon name="close" size={16} />{results.length - right}</span></div>
       </header>
       <main ref={box}>
-        {end ? (
+        {ended ? (
           <div className="end">
-            {(end === 'done' || end === 'passed') && <Confetti />}
-            {boss ? <Bug damage={end === 'done' ? 1 : right / total} hurt={0} size={200} /> : <Chigui mood={end === 'failed' ? 'think' : 'happy'} size={200} />}
-            <h2>{t(end === 'passed' ? S.examPassed : end === 'failed' ? S.examFailed : end === 'lost' ? S.bossLost : boss ? S.bossDone : S.done)}</h2>
-            {end === 'passed' && <p>{t(S.examPassedText)}</p>}
-            {end === 'lost' && <p>{t(S.bossLostText)}</p>}
-            {end !== 'lost' && <p className="big">{right}/{total}<small>{t(S.score)}</small></p>}
-            {end === 'failed' && <><p>{t(S.examFailedText)}</p><ul>{[...new Set(missed)].sort().map((l) => <li key={l}>{t(content.stops[l].title)}</li>)}</ul></>}
-            <div className="row">
-              {(end === 'lost' || end === 'failed') && <button className="step" onClick={again}>{t(S.retry)}</button>}
-              <button className={`step ${end === 'lost' || end === 'failed' ? 'quiet' : ''}`} onClick={onClose}>{t(S.finish)}</button>
+            <div className="grade">
+              <h2>{t(heading)}</h2>
+              {total > 0 && <div className={`dial ${passed || !evaluation ? 'ok' : 'no'}`} style={{ '--g': grade } as React.CSSProperties}><strong>{Math.round(grade * 100)}<small>%</small></strong></div>}
+              {total > 0 && <p>{right} {t(S.of)} {total} {t(S.correctOf)}</p>}
+              {exam && passed && <p>{t(S.examPassedText)}</p>}
+              {evaluation && !exam && !passed && <p>{t(S.bossLostText)}</p>}
+              {exam && !passed && missed.length > 0 && <><p>{t(S.examFailedText)}</p><ul>{[...new Set(missed)].sort().map((l) => <li key={l}>{t(content.stops[l].title)}</li>)}</ul></>}
+              <div className="row">
+                {evaluation && !passed && <button className="step" onClick={again}>{t(S.retake)}</button>}
+                <button className={`step ${evaluation && !passed ? 'quiet' : ''}`} onClick={onClose}>{t(S.finish)}</button>
+              </div>
             </div>
+            {results.length > 0 && <section className="review">
+              <h3>{t(S.review)}</h3>
+              <ol>{results.map((r, i) => (
+                <li key={i} className={r.ok ? 'ok' : 'no'}>
+                  <Icon name={r.ok ? 'check' : 'close'} size={20} />
+                  <div><strong>{t(r.title)}</strong>{!r.ok && r.mine && <div className="was"><small>{t(S.yours)}</small>{r.mine}</div>}{!r.ok && r.answer && <div className="was"><small>{t(S.answer)}</small>{r.answer}</div>}{!r.ok && r.why && <p>{t(r.why)}</p>}</div>
+                </li>
+              ))}</ol>
+            </section>}
           </div>
         ) : (
           <div className="stage" key={at}>
-            {boss && <Bug damage={right / total} hurt={answered?.ok ? at + 1 : 0} size={132} />}
-            <StepView step={item.step} exam={exam} answered={answered} onAnswer={answer} />
+            {graded && item.first && <p className="count">{t(S.question)} {results.length + (answered ? 0 : 1)} {t(S.of)} {total}</p>}
+            <StepView step={item.step} evaluation={evaluation} answered={answered} onAnswer={answer} />
           </div>
         )}
       </main>
-      {!end && answered && (
-        <footer className={exam || watching ? 'neutral' : good ? 'good' : 'bad'} role="status">
+      {!ended && answered && (
+        <footer className={!graded ? 'neutral' : good ? 'good' : 'bad'} role="status">
           <div>
-            {!watching && <Chigui mood={exam ? 'calm' : good ? 'happy' : 'sad'} size={76} />}
+            {graded && <span className="mark"><Icon name={good ? 'check' : 'close'} size={26} /></span>}
             <div className="say">
-              {!watching && <strong>{t(exam ? S.answered : solvedCode ? S.solved : good ? S.right : S.wrong)}</strong>}
-              {!exam && !good && answered.answer && <div>{t(S.answer)} {answered.answer}</div>}
-              {!exam && answered.why && <p>{t(answered.why)}</p>}
+              {graded && <strong>{t(answered.solved ?? (good ? S.right : S.wrong))}</strong>}
+              {graded && !good && answered.mine && <div className="was"><small>{t(S.yours)}</small>{answered.mine}</div>}
+              {graded && !good && answered.answer && <div className="was"><small>{t(S.answer)}</small>{answered.answer}</div>}
+              {answered.why && <p>{t(answered.why)}</p>}
             </div>
-            <button className="step" autoFocus onClick={next}>{t(at + 1 < queue.length || (!answered.ok && !exam && !solvedCode) ? S.next : S.finish)}</button>
+            <button className="step" autoFocus onClick={next}>{t(at + 1 < queue.length ? S.next : S.finish)}</button>
           </div>
         </footer>
       )}

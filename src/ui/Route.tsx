@@ -1,87 +1,63 @@
-import { useEffect, useRef, type CSSProperties, type ReactNode } from 'react'
+import { useEffect, useRef, type CSSProperties } from 'react'
 import { CONTENT } from '../content/index.ts'
-import { findSection, LEVELS, SECTION_COUNT, type Level } from '../content/route.ts'
+import { findSection, LEVELS, SECTION_COUNT } from '../content/route.ts'
 import type { StopKind } from '../content/types.ts'
-import { progressOf, useStudent } from '../game/store.ts'
-import { Chigui } from './Chigui.tsx'
+import { PASS, share, stateOf, useStudent, type SectionState } from '../game/store.ts'
+import { ACCENT, Diagram, Stack } from './Diagram.tsx'
 import { Icon } from './icons.tsx'
-import { PLACES, Scene } from './scenes.tsx'
 import { S } from './strings.ts'
 import { useText } from './useText.ts'
 
-const STEP = 128
-type Node = { key: string; face: ReactNode; title: string; about: string; state: 'open' | 'now' | 'done' | 'soon'; progress?: number; onClick: () => void; big?: boolean }
+const percent = (n: number) => `${Math.round(n * 100)} %`
 
-const xOf = (i: number) => Math.round(Math.sin(i * 1.15 + 0.5) * 74)
-
-/** A winding path of round platforms. The route and each section use the same one. */
-function Path({ nodes }: { nodes: Node[] }) {
-  const here = nodes.findIndex((n) => n.state === 'now')
-  const points = nodes.map((_, i) => ({ x: 180 + xOf(i), y: 64 + i * STEP }))
-  const line = points.map((p, i) => {
-    if (i === 0) return `M${p.x} ${p.y}`
-    const q = points[i - 1]
-    return `C${q.x} ${q.y + 64} ${p.x} ${p.y - 64} ${p.x} ${p.y}`
-  }).join('')
-  return (
-    <div className="path" style={{ height: nodes.length * STEP + 16 }}>
-      <svg width="360" height={nodes.length * STEP} aria-hidden="true"><path className="road" d={line} /><path className="dots" d={line} /></svg>
-      <ol>
-        {nodes.map((n, i) => (
-          <li key={n.key} className={`${n.state} ${xOf(i) > 0 ? 'right' : 'left'}`} style={{ top: points[i].y - 44, '--x': `${points[i].x - 180}px`, '--p': n.progress ?? 0 } as CSSProperties}>
-            <button onClick={n.onClick}>
-              <span className={`disc ${n.big ? 'big' : ''}`}><span className="face">{n.state === 'done' ? <Icon name="check" size={34} /> : n.face}</span></span>
-              <span className="label"><strong>{n.title}</strong><small>{n.about}</small></span>
-            </button>
-            {i === here && <span className="walker"><Chigui size={84} mood="happy" /></span>}
-          </li>
-        ))}
-      </ol>
-    </div>
-  )
-}
-
-const placeStyle = (level: Level): CSSProperties => {
-  const p = PLACES[level.scene]
-  return { '--ground': p.ground, '--accent': p.accent, '--on': p.dark ? '#fff' : '#1b2b33' } as CSSProperties
+function Status({ state }: { state: SectionState }) {
+  const { t } = useText()
+  const { status, grade, finished, stops } = state
+  const text = { soon: t(S.stSoon), new: t(S.stNew), open: `${finished} ${t(S.of)} ${stops}`, review: `${t(S.stReview)} ${percent(grade ?? 0)}`, passed: `${t(S.stPassed)} ${percent(grade ?? 1)}`, skipped: t(S.stSkipped) }[status]
+  return <span className={`status ${status}`}>{(status === 'passed' || status === 'skipped') && <Icon name="check" size={16} />}{text}</span>
 }
 
 export function RoutePage({ open, start }: { open: (section: string) => void; start: () => void }) {
-  const { t, locale } = useText()
+  const { t } = useText()
   const student = useStudent()
-  const next = LEVELS.flatMap((l) => l.sections).find((s) => CONTENT[s.id] && progressOf(student, s.id) < 1)?.id
+  const states = Object.fromEntries(LEVELS.flatMap((l) => l.sections).map((s) => [s.id, stateOf(student, s.id)]))
+  const next = LEVELS.flatMap((l) => l.sections).find((s) => CONTENT[s.id] && states[s.id].progress < 1)?.id
+  const layers = LEVELS.map((l) => ({ id: l.id, name: t(l.title), accent: ACCENT[l.scene], href: `#level-${l.id}`, progress: l.sections.reduce((n, s) => n + states[s.id].progress, 0) / l.sections.length }))
   return (
     <>
-      <section className="hero">
-        <Scene name="dawn" tall>
-          <div className="intro">
-            <h1>open-ing-soft</h1>
-            <p>{t(S.tagline)}</p>
-            <button className="step nudge" onClick={start}>{t(student.welcomed ? S.continue : S.start)}</button>
-          </div>
-          <div className="greeter"><Chigui size={190} mood="happy" /></div>
-        </Scene>
-      </section>
-      {LEVELS.map((level, i) => (
-        <section key={level.id} className={`level ${level.scene}`} style={placeStyle(level)} id={`level-${level.id}`}>
-          {i > 0 && <Scene name={level.scene} />}
-          <div className="ground">
-            <div className="plate">
-              <span className="number">{level.id}</span>
-              <div><h2>{t(level.title)}</h2><p>{level.sections.length} {t(S.sections)}</p></div>
+      <header className="hero">
+        <div>
+          <h1>{t(S.tagline)}</h1>
+          <p>{t(S.intro)}</p>
+          <button className="step light" onClick={start}>{t(student.welcomed ? S.continue : S.start)}<Icon name="arrow" size={20} /></button>
+          {student.welcomed && next && <small>{next} {t(findSection(next)!.section.title)}</small>}
+        </div>
+        <Stack layers={layers} />
+      </header>
+      <main className="plan">
+        <h2>{t(S.plan)}</h2>
+        {LEVELS.map((level) => (
+          <section key={level.id} id={`level-${level.id}`} className="level" style={{ '--accent': ACCENT[level.scene] } as CSSProperties}>
+            <div className="about">
+              <Diagram name={level.scene} />
+              <h3><span>{t(S.level)} {level.id}</span>{t(level.title)}</h3>
+              <p><small>{t(S.project)}</small>{t(level.project)}</p>
             </div>
-            <Path nodes={level.sections.map((s) => {
-              const progress = progressOf(student, s.id)
-              return {
-                key: s.id, face: s.id, title: t(s.title), about: t(s.about), progress, onClick: () => open(s.id),
-                state: !CONTENT[s.id] ? 'soon' : progress === 1 ? 'done' : s.id === next ? 'now' : 'open',
-              }
-            })} />
-            <div className="goal"><Icon name="star" size={30} solid /><p><small>{t(S.project)}</small><strong>{t(level.project)}</strong></p></div>
-          </div>
-        </section>
-      ))}
-      <footer className="site"><Chigui size={110} /><p>{LEVELS.length} {locale === 'zh' ? '级' : locale === 'es' ? 'niveles' : 'levels'}, {SECTION_COUNT} {t(S.sections)}</p><p>{t(S.footer)}</p></footer>
+            <ol>
+              {level.sections.map((s) => (
+                <li key={s.id}>
+                  <button className={`section-row ${s.id === next ? 'next' : ''}`} onClick={() => open(s.id)}>
+                    <b>{s.id}</b><span><strong>{t(s.title)}</strong><small>{t(s.about)}</small></span>
+                    <Status state={states[s.id]} />
+                    <i className="line" style={{ '--p': states[s.id].progress } as CSSProperties} />
+                  </button>
+                </li>
+              ))}
+            </ol>
+          </section>
+        ))}
+      </main>
+      <footer className="site"><strong>open-ing-soft</strong><p>{LEVELS.length} {t(S.levels)}, {SECTION_COUNT} {t(S.sections)}</p><p>{t(S.footer)}</p></footer>
     </>
   )
 }
@@ -89,42 +65,58 @@ export function RoutePage({ open, start }: { open: (section: string) => void; st
 export function SectionPage({ id, play, back }: { id: string; play: (stop: string) => void; back: () => void }) {
   const { t } = useText()
   const student = useStudent()
-  const found = findSection(id)!
-  const { level, section } = found
+  const { level, section } = findSection(id)!
   const content = CONTENT[id]
+  const state = stateOf(student, id)
   const top = useRef<HTMLHeadingElement>(null)
   useEffect(() => { scrollTo(0, 0); top.current?.focus({ preventScroll: true }) }, [id])
 
   const kindName: Record<StopKind, string> = { exam: t(S.exam), lesson: t(S.lesson), lab: t(S.lab), desk: t(S.desk), boss: t(S.boss), library: t(S.library) }
-  const next = content?.stops.find((s) => !student.done[s.id])?.id
-  const nodes: Node[] = content ? content.stops.map((s) => ({
-    key: s.id, face: <Icon name={s.kind} size={34} />, title: t(s.title), about: kindName[s.kind], onClick: () => play(s.id), big: s.kind === 'boss',
-    state: student.done[s.id] ? 'done' : s.id === next ? 'now' : 'open',
-  })) : []
+  const next = content?.stops.find((s) => !student.done[s.id])?.id ?? (state.status === 'review' ? content?.stops.at(-1)?.id : undefined)
   return (
-    <section className={`level ${level.scene}`} style={placeStyle(level)}>
-      <Scene name={level.scene} />
-      <div className="ground">
-        <div className="plate">
-          <button className="round" onClick={back} aria-label={t(S.back)}><Icon name="back" /></button>
-          <div><h1 ref={top} tabIndex={-1}>{section.id} {t(section.title)}</h1><p>{t(section.about)}</p></div>
+    <div style={{ '--accent': ACCENT[level.scene] } as CSSProperties}>
+      <header className="section-head">
+        <div>
+          <button className="plain back" onClick={back}><Icon name="back" size={18} />{t(S.level)} {level.id}: {t(level.title)}</button>
+          <h1 ref={top} tabIndex={-1}><span>{section.id}</span> {t(section.title)}</h1>
+          <p>{t(section.about)}</p>
+          {content && <div className="verdict"><small>{t(S.result)}</small>{state.status === 'new' || state.status === 'open' ? <span className="status">{t(S.notGraded)}</span> : <Status state={state} />}<i className="line" style={{ '--p': state.progress } as CSSProperties} /></div>}
         </div>
-        {content ? <>
-          <button className={`ticket ${student.skipped[id] ? 'won' : ''}`} onClick={() => play('exam')}>
-            <Icon name={student.skipped[id] ? 'check' : 'exam'} size={30} />
-            <span><strong>{t(student.skipped[id] ? S.examPassed : S.exam)}</strong><small>{t(S.examText)}</small></span>
-          </button>
-          <Path nodes={nodes} />
-        </> : <div className="soon-card"><Chigui size={120} mood="think" /><div><h2>{t(S.building)}</h2><p>{t(S.buildingText)}</p></div></div>}
-        <div className="shelf">
+        <Diagram name={level.scene} />
+      </header>
+      <main className="section-body">
+        {content ? <section>
+          <h2>{t(S.activities)}</h2>
+          <ol className="activities">
+            {content.stops.map((s, i) => {
+              const done = student.done[s.id]
+              const poor = done && share(done) < PASS
+              return (
+                <li key={s.id} className={`${done ? (poor ? 'poor' : 'done') : ''} ${s.id === next ? 'next' : ''} ${s.kind}`}>
+                  <button onClick={() => play(s.id)}>
+                    <i>{done && !poor ? <Icon name="check" size={18} /> : i + 1}</i>
+                    <span><small>{kindName[s.kind]}</small><strong>{t(s.title)}</strong></span>
+                    {done && done.of > 0 && <em>{done.right} {t(S.of)} {done.of}<small> {t(S.correctOf)}</small></em>}
+                    <Icon name="arrow" size={20} />
+                  </button>
+                </li>
+              )
+            })}
+          </ol>
+        </section> : <section className="soon"><h2>{t(S.building)}</h2><p>{t(S.buildingText)}</p></section>}
+        <aside>
+          {content && <div className="exam-card">
+            <h2>{t(student.skipped[id] ? S.examPassed : S.exam)}</h2><p>{t(student.skipped[id] ? S.examPassedText : S.examText)}</p>
+            <button className="step quiet" onClick={() => play('exam')}>{t(S.takeExam)}</button>
+          </div>}
           <h2>{t(S.library)}</h2>
           <p>{t(S.libraryText)}</p>
-          <ul>{section.library.map((b, i) => {
-            const inside = <><i style={{ '--h': (i * 67 + level.id * 40) % 360 } as CSSProperties} /><span><strong>{b.title}{b.lang ? ' (es)' : ''}</strong><small>{b.url ? [t(S.free), b.part && t(b.part)].filter(Boolean).join(' · ') : t(S.paid)}</small></span>{b.url && <Icon name="link" size={20} />}</>
+          <ul className="shelf">{section.library.map((b, i) => {
+            const inside = <><span><strong>{b.title}{b.lang ? ' (es)' : ''}</strong><small>{b.url ? [t(S.free), b.part && t(b.part)].filter(Boolean).join(', ') : t(S.paid)}</small></span>{b.url && <Icon name="link" size={18} />}</>
             return <li key={i}>{b.url ? <a href={b.url} target="_blank" rel="noreferrer">{inside}</a> : <div>{inside}</div>}</li>
           })}</ul>
-        </div>
-      </div>
-    </section>
+        </aside>
+      </main>
+    </div>
   )
 }

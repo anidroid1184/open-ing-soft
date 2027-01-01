@@ -1,8 +1,8 @@
 import { useEffect, useRef, type ReactNode } from 'react'
 import { LANGS, type Lang } from '../lang/ast.ts'
 import type { Locale } from '../content/types.ts'
-import { COLOURS, pointsOf, streakOf, update, useStudent } from '../game/store.ts'
-import { Chigui } from './Chigui.tsx'
+import { LEVELS } from '../content/route.ts'
+import { pointsOf, stateOf, streakOf, update, useStudent } from '../game/store.ts'
 import { LANG_NAME } from './Code.tsx'
 import { Icon } from './icons.tsx'
 import { LANGUAGE_ABOUT, S } from './strings.ts'
@@ -29,7 +29,7 @@ function Languages({ onPick }: { onPick?: (l: Lang) => void }) {
   return (
     <div className="languages">
       {LANGS.map((l) => (
-        <button key={l} className={`tile ${l} ${lang === l ? 'on' : ''}`} aria-pressed={lang === l} onClick={() => { update({ lang: l }); onPick?.(l) }}>
+        <button key={l} aria-pressed={lang === l} onClick={() => { update({ lang: l }); onPick?.(l) }}>
           <strong translate="no">{LANG_NAME[l]}</strong><small>{t(LANGUAGE_ABOUT[l])}</small>
         </button>
       ))}
@@ -50,22 +50,17 @@ export function Welcome({ onDone, onClose }: { onDone: () => void; onClose: () =
 export function Profile({ onClose }: { onClose: () => void }) {
   const { t, locale } = useText()
   const s = useStudent()
-  const facts: [string, number][] = [[t(S.points), pointsOf(s)], [t(S.streak), streakOf(s)], [t(S.stops), Object.keys(s.done).length], [t(S.skipped), Object.keys(s.skipped).length]]
+  const results = Object.values(s.done)
+  const of = results.reduce((n, r) => n + r.of, 0)
+  const passed = LEVELS.flatMap((l) => l.sections).filter((x) => ['passed', 'skipped'].includes(stateOf(s, x.id).status)).length
+  const facts: [string, string | number][] = [[t(S.skipped), passed], [t(S.score2), of ? `${Math.round((results.reduce((n, r) => n + r.right, 0) / of) * 100)} %` : '0 %'], [t(S.stops), results.length], [t(S.points), pointsOf(s)], [t(S.streak), streakOf(s)]]
   return (
     <Panel title={t(S.profile)} onClose={onClose}>
-      <div className="me">
-        <Chigui size={130} mood="happy" />
-        <div>
-          <label htmlFor="student-name">{t(S.name)}</label>
-          <input id="student-name" value={s.name} maxLength={30} onChange={(e) => update({ name: e.target.value })} />
-          <p className="label">{t(S.colour)}</p>
-          <div className="colours">{COLOURS.map((c, i) => <button key={c} style={{ background: c }} aria-label={`${t(S.colour)} ${i + 1}`} aria-pressed={s.colour === c} onClick={() => update({ colour: c })} />)}</div>
-        </div>
-      </div>
-      <dl>{facts.map(([k, v]) => <div key={k}><dd>{v}</dd><dt>{k}</dt></div>)}</dl>
-      <p className="label">{t(S.siteLanguage)}</p>
+      <label className="field" htmlFor="student-name">{t(S.name)}<input id="student-name" value={s.name} maxLength={30} onChange={(e) => update({ name: e.target.value })} /></label>
+      <dl>{facts.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
+      <h3>{t(S.siteLanguage)}</h3>
       <div className="segments">{(Object.keys(LOCALE_NAME) as Locale[]).map((l) => <button key={l} lang={l} aria-pressed={locale === l} onClick={() => update({ locale: l })}>{LOCALE_NAME[l]}</button>)}</div>
-      <p className="label">{t(S.codeLanguage)}</p>
+      <h3>{t(S.codeLanguage)}</h3>
       <Languages />
       <p className="hintline">{t(S.saved)}</p>
     </Panel>

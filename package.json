@@ -12,16 +12,20 @@
     "screenshots": "node scripts/screenshots.mjs"
   },
   "dependencies": {
+    "@fontsource-variable/archivo": "^6.0.2",
     "@fontsource-variable/gabarito": "^6.0.1",
+    "@fontsource-variable/ibm-plex-sans": "^6.0.2",
     "@fontsource-variable/jetbrains-mono": "^6.0.2",
     "@fontsource-variable/nunito-sans": "^6.0.2",
     "react": "^19.3.1",
-    "react-dom": "^19.3.1"
+    "react-dom": "^19.3.1",
+    "sql.js": "^1.17.0"
   },
   "devDependencies": {
     "@types/node": "^26.6.12",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
+    "@types/sql.js": "^1.16.1",
     "@vitejs/plugin-react": "^6.4.0",
     "playwright-core": "^1.66.1",
     "typescript": "^7.1.2",
