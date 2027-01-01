@@ -12,7 +12,7 @@ async function open(width, height, hash, state = {}) {
   const page = await context.newPage()
   page.setDefaultTimeout(6000)
   await page.goto(site + hash)
-  await page.waitForTimeout(800)
+  await page.waitForTimeout(1800)
   return page
 }
 const shot = (page, name) => page.screenshot({ path: `docs/img/${name}.png` })
