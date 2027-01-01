@@ -3,6 +3,7 @@ import { LANGS, type Lang } from '../lang/ast.ts'
 import type { Locale } from '../content/types.ts'
 import { LEVELS } from '../content/route.ts'
 import { LABS } from '../content/labs.ts'
+import { SIMS } from '../content/sims.ts'
 import { PROJECTS } from '../content/projects.ts'
 import { pointsOf, projectDone, stateOf, streakOf, update, useStudent } from '../game/store.ts'
 import { LANG_NAME } from './Code.tsx'
@@ -57,7 +58,7 @@ export function Profile({ onClose }: { onClose: () => void }) {
   const passed = LEVELS.flatMap((l) => l.sections).filter((x) => ['passed', 'skipped'].includes(stateOf(s, x.id).status)).length
   const labs = Object.keys(s.done).filter((id) => id.startsWith('lab-')).length
   const projects = PROJECTS.filter((p) => projectDone(s, p.id)).length
-  const facts: [string, string | number][] = [[t(S.skipped), passed], [t(S.score2), of ? `${Math.round((results.reduce((n, r) => n + r.right, 0) / of) * 100)} %` : '0 %'], [t(S.stops), results.length], [t(S.labsDone), `${labs} / ${LABS.length}`], [t(S.projectsDone), `${projects} / ${PROJECTS.length}`], [t(S.points), pointsOf(s)], [t(S.streak), streakOf(s)]]
+  const facts: [string, string | number][] = [[t(S.skipped), passed], [t(S.score2), of ? `${Math.round((results.reduce((n, r) => n + r.right, 0) / of) * 100)} %` : '0 %'], [t(S.stops), results.length], [t(S.labsDone), `${labs} / ${LABS.length}`], [t(S.simsDone), `${SIMS.filter((x) => s.done[x.id]).length} / ${SIMS.length}`], [t(S.projectsDone), `${projects} / ${PROJECTS.length}`], [t(S.points), pointsOf(s)], [t(S.streak), streakOf(s)]]
   return (
     <Panel title={t(S.profile)} onClose={onClose}>
       <label className="field" htmlFor="student-name">{t(S.name)}<input id="student-name" value={s.name} maxLength={30} onChange={(e) => update({ name: e.target.value })} /></label>

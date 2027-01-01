@@ -6,7 +6,7 @@ export type Section = { id: string; title: Text; about: Text; library: Book[] }
 export type Level = { id: number; title: Text; project: Text; scene: SceneName; sections: Section[] }
 export type SceneName = 'dawn' | 'workshop' | 'library' | 'harbour' | 'cave' | 'studio' | 'city' | 'robots' | 'summit'
 
-const free = (title: string, url: string, part?: Text, lang?: 'es'): Book => ({ title, url, part, lang })
+const free = (title: string, url: string, part?: Text, lang?: 'es' | 'zh'): Book => ({ title, url, part, lang })
 /** Paid books are listed by name only. */
 const paid = (title: string): Book => ({ title })
 const ch = (n: string) => tx(`cap. ${n}`, `ch. ${n}`, `第 ${n} 章`)
@@ -50,7 +50,7 @@ export const LEVELS: Level[] = [
       { id: '3.1', title: tx('Objetos', 'Objects', '对象'), about: tx('Datos y acciones en una pieza', 'Data and actions in one piece', '数据与行为合为一体'), library: [mit6005(tx('tipos abstractos', 'abstract data types', '抽象数据类型')), paid('Head First Object-Oriented Analysis and Design')] },
       { id: '3.2', title: tx('Programación funcional', 'Functional programming', '函数式编程'), about: tx('Transformar sin efectos sorpresa', 'Transform without surprises', '没有意外的转换'), library: [free('Composing Programs', 'https://composingprograms.com/3ed/', ch('1')), eloquent(tx('funciones de orden superior', 'higher-order functions', '高阶函数')), paid('Grokking Simplicity')] },
       { id: '3.3', title: tx('Tipos y contratos', 'Types and contracts', '类型与契约'), about: tx('Promesas que el código cumple', 'Promises that code keeps', '代码遵守的承诺'), library: [mit6005(tx('especificaciones', 'specifications', '规格说明')), fullstack('9'), paid('Effective TypeScript')] },
-      { id: '3.4', title: tx('Estructuras de datos', 'Data structures', '数据结构'), about: tx('Pilas, colas, árboles y tablas', 'Stacks, queues, trees and tables', '栈、队列、树和表'), library: [free('Hello Algo', 'https://www.hello-algo.com/'), free('Open Data Structures', 'https://opendatastructures.org'), paid('Grokking Algorithms')] },
+      { id: '3.4', title: tx('Estructuras de datos', 'Data structures', '数据结构'), about: tx('Pilas, colas, árboles y tablas', 'Stacks, queues, trees and tables', '栈、队列、树和表'), library: [free('Hello Algo (Hello 算法)', 'https://www.hello-algo.com/', undefined, 'zh'), free('Open Data Structures', 'https://opendatastructures.org'), paid('Grokking Algorithms')] },
       { id: '3.5', title: tx('Algoritmos y complejidad', 'Algorithms and complexity', '算法与复杂度'), about: tx('Por qué uno tarda más que otro', 'Why one takes longer than another', '为什么有的更慢'), library: [free('Algorithms, Jeff Erickson', 'https://jeffe.cs.illinois.edu/teaching/algorithms/'), free('Algoritmos en JavaScript', 'https://github.com/trekhleb/javascript-algorithms/blob/master/README.es-ES.md', undefined, 'es'), paid('Introduction to Algorithms')] },
       { id: '3.6', title: tx('Matemática discreta', 'Discrete mathematics', '离散数学'), about: tx('Lógica, conjuntos y grafos', 'Logic, sets and graphs', '逻辑、集合与图'), library: [free('MIT 6.042J', 'https://ocw.mit.edu/courses/6-042j-mathematics-for-computer-science-fall-2010/'), paid('Concrete Mathematics')] },
     ],

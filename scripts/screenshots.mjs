@@ -84,6 +84,41 @@ await Promise.all([
     await p.waitForTimeout(700)
     await shot(p, 'proyecto-telefono')
   }),
+  open(1280, 800, '#sim-tcp', PROJECT).then(async (p) => {
+    await p.locator('.packet').nth(1).click()
+    await p.locator('.packet').nth(4).click()
+    await p.locator('.slider input').fill('4')
+    await p.locator('.sim-controls .step').click()
+    await p.waitForTimeout(2600)
+    await shot(p, 'simulador-red')
+  }),
+  open(1280, 800, '#sim-sort', PROJECT).then(async (p) => {
+    await p.locator('.sim-controls .step').click()
+    await p.waitForTimeout(3500)
+    await shot(p, 'simulador-ordenar')
+  }),
+  open(1280, 1400, '#section-5-5', PROJECT).then(async (p) => {
+    await p.evaluate(() => document.querySelector('h2.after').scrollIntoView())
+    await p.waitForTimeout(1200)
+    await p.setViewportSize({ width: 1280, height: 860 })
+    await p.evaluate(() => document.querySelector('h2.after').scrollIntoView({ behavior: 'instant' }))
+    await p.waitForTimeout(700)
+    await shot(p, 'apuntes')
+  }),
+  open(1280, 800, '#library', PROJECT).then(async (p) => { await p.fill('#library-search', 'redes'); await p.waitForTimeout(500); await shot(p, 'biblioteca') }),
+  open(390, 844, '#sim-git', PROJECT).then(async (p) => {
+    for (const name of ['git switch -c', 'git commit', 'git switch main', 'git commit', 'git merge']) await p.locator('.sim-controls button', { hasText: name }).first().click()
+    await p.waitForTimeout(900)
+    await p.evaluate(() => scrollTo({ top: 0, behavior: 'instant' }))
+    await p.waitForTimeout(300)
+    await shot(p, 'simulador-telefono')
+  }),
+  open(390, 844, '#library', PROJECT).then(async (p) => {
+    await p.locator('.segments button').nth(1).click()
+    await p.evaluate(() => scrollTo({ top: 260, behavior: 'instant' }))
+    await p.waitForTimeout(400)
+    await shot(p, 'glosario-telefono')
+  }),
   open(1280, 800, '').then(async (p) => {
     await p.evaluate(() => document.getElementById('level-8').scrollIntoView())
     await p.waitForTimeout(1200)

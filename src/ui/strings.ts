@@ -1,5 +1,6 @@
 import { tx } from '../content/types.ts'
 import type { ErrorCode } from '../lang/ast.ts'
+import type { Kind } from '../content/route.ts'
 import type { Text } from '../content/types.ts'
 
 export const S = {
@@ -162,7 +163,47 @@ export const S = {
   privacy: tx('La página solo lee datos públicos de GitHub. No pide tu cuenta ni tu clave.', 'The page only reads public data from GitHub. It does not ask for your account or password.', '本页只读取 GitHub 的公开数据，不需要你的账号或密码。'),
   labsDone: tx('Laboratorios terminados', 'Labs finished', '完成的实验'),
   projectsDone: tx('Proyectos aprobados', 'Projects passed', '通过的项目'),
+  simTitle: tx('Simulador', 'Simulator', '模拟器'),
+  simsTitle: tx('Simuladores visuales', 'Visual simulators', '可视化模拟器'),
+  simsText: tx('Mueve las piezas y mira qué pasa. Cada uno tiene una misión que se comprueba sola.', 'Move the parts and see what happens. Each one has a mission that checks itself.', '动手操作并观察结果。每个模拟器都有一个自动检查的任务。'),
+  mission: tx('Misión', 'Mission', '任务'),
+  missionDone: tx('Misión cumplida', 'Mission complete', '任务完成'),
+  simsDone: tx('Simuladores resueltos', 'Simulators solved', '完成的模拟器'),
+  navLibrary: tx('Biblioteca', 'Library', '图书馆'),
+  libTitle: tx('Biblioteca', 'Library', '图书馆'),
+  libText: tx('Libros, cursos, videos, herramientas y documentación oficial para cada sección. Los enlaces se revisan cada semana.', 'Books, courses, videos, tools and official documentation for each section. The links are checked every week.', '每一节的书籍、课程、视频、工具和官方文档。链接每周检查。'),
+  resources: tx('Recursos', 'Resources', '资源'),
+  glossary: tx('Glosario', 'Glossary', '术语表'),
+  cases: tx('Casos', 'Cases', '案例'),
+  search: tx('Buscar', 'Search', '搜索'),
+  allKinds: tx('Todo', 'Everything', '全部'),
+  allLevels: tx('Todos los niveles', 'All levels', '所有级别'),
+  onlyMine: tx('Solo en español', 'Only in English', '仅中文'),
+  officialDocs: tx('Documentación de tu lenguaje y de los demás', 'Documentation of your language and the others', '你的语言及其他语言的文档'),
+  found: tx('resultados', 'results', '条结果'),
+  noneFound: tx('No hay resultados. Prueba con otra palabra o quita un filtro.', 'No results. Try another word or remove a filter.', '没有结果。换个词或去掉筛选条件。'),
+  casesText: tx('Cosas que pasaron de verdad, cada una con su fuente.', 'Things that really happened, each with its source.', '真实发生过的事，每个都附来源。'),
+  source: tx('Leer la fuente', 'Read the source', '阅读来源'),
+  glossaryText: tx('Las palabras del oficio, en los tres idiomas. Con las tarjetas puedes practicarlas.', 'The words of the trade, in the three languages. You can practise them with the cards.', '三种语言的专业术语，可用卡片练习。'),
+  cards: tx('Practicar con tarjetas', 'Practise with cards', '用卡片练习'),
+  listView: tx('Ver la lista', 'See the list', '查看列表'),
+  flip: tx('Mostrar significado', 'Show the meaning', '显示含义'),
+  nextCard: tx('Siguiente', 'Next', '下一张'),
+  notes: tx('Apuntes', 'Notes', '要点'),
+  mistake: tx('Error común', 'Common mistake', '常见错误'),
+  realCase: tx('Caso real', 'Real case', '真实案例'),
+  more: tx('Ver más recursos', 'See more resources', '查看更多资源'),
+  less: tx('Ver menos', 'See fewer', '收起'),
+  recall: tx('Repaso de lo que fallaste', 'Review what you missed', '错题复习'),
+  recallDue: tx('preguntas para hoy', 'questions for today', '道题待今天复习'),
+  recallNone: tx('Nada pendiente. Lo que falles en lecciones y labs vuelve aquí hoy, a los 3 días y a los 7.', 'Nothing due. What you miss in lessons and labs comes back here today, after 3 days and after 7.', '暂无待复习。课程和实验中的错题会在当天、3 天后和 7 天后再次出现。'),
+  recallStart: tx('Repasar ahora', 'Review now', '现在复习'),
 } satisfies Record<string, Text>
+
+export const KINDS: Record<Kind, Text> = {
+  book: tx('Libros', 'Books', '书籍'), course: tx('Cursos', 'Courses', '课程'), docs: tx('Documentación', 'Documentation', '文档'), video: tx('Videos', 'Videos', '视频'), article: tx('Artículos', 'Articles', '文章'),
+  practice: tx('Práctica', 'Practice', '练习'), tool: tx('Herramientas', 'Tools', '工具'), paper: tx('Investigación', 'Papers', '论文'), repo: tx('Repositorios', 'Repositories', '仓库'),
+}
 
 export const TROUBLE = {
   address: tx('Escribe la dirección de tu repositorio, por ejemplo github.com/usuario/proyecto.', 'Write the address of your repository, such as github.com/user/project.', '请输入仓库地址，例如 github.com/user/project。'),

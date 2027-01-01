@@ -16,6 +16,8 @@ export type Student = {
   days: string[]
   /** Project id -> the repository, and how its last evaluation ended. */
   projects: Record<string, ProjectState>
+  /** Missed questions, as stop#step. `due` is the day to ask again and `box` counts the reviews that went well. */
+  missed: Record<string, { box: number; due: string }>
 }
 export type ProjectState = { repo: string; ok?: string[]; no?: Record<string, string>; run?: string }
 
@@ -27,7 +29,7 @@ function firstLocale(): Locale {
 }
 
 function load(): Student {
-  const fresh: Student = { name: '', locale: firstLocale(), lang: 'python', welcomed: false, done: {}, skipped: {}, days: [], projects: {} }
+  const fresh: Student = { name: '', locale: firstLocale(), lang: 'python', welcomed: false, done: {}, skipped: {}, days: [], projects: {}, missed: {} }
   try {
     const saved = JSON.parse(localStorage.getItem(KEY) ?? '{}')
     const student = { ...fresh, ...saved }
@@ -63,6 +65,24 @@ export const skipSection = (id: string) => update({ skipped: { ...student.skippe
 export function saveProject(id: string, state: ProjectState) {
   update({ projects: { ...student.projects, [id]: state }, days: withToday() })
 }
+
+const WAIT = [0, 3, 7]
+/** A question that was missed is asked again today, after 3 days and after 7. If it is missed again, it starts over. */
+export function noteAnswer(key: string, ok: boolean, reviewing: boolean) {
+  const missed = { ...student.missed }
+  if (!ok) missed[key] = { box: 0, due: today() }
+  else if (!reviewing || !missed[key]) return
+  else {
+    const box = missed[key].box + 1
+    const day = new Date()
+    day.setDate(day.getDate() + (WAIT[box] ?? 0))
+    if (box < WAIT.length) missed[key] = { box, due: dayName(day) }
+    else delete missed[key]
+  }
+  update({ missed })
+}
+export const dueOf = (s: Student) => Object.entries(s.missed).filter(([, m]) => m.due <= today()).sort((a, b) => a[1].due.localeCompare(b[1].due)).map(([key]) => key)
+
 /** A project is approved when everything that it asks for is right. */
 export const projectDone = (s: Student, id: string) => { const p = s.projects[id]; return Boolean(p?.ok?.length && !Object.keys(p.no ?? {}).length) }
 
@@ -75,7 +95,7 @@ export function pointsOf(s: Student): number {
       if (done) total += BASE[stop.kind] + done.right * 2
     }
   }
-  for (const [id, done] of Object.entries(s.done)) if (/^(lab|quiz)-/.test(id)) total += (id[0] === 'l' ? 60 : 20) + done.right * 2
+  for (const [id, done] of Object.entries(s.done)) if (/^(lab|quiz|sim)-/.test(id)) total += (id[0] === 'l' ? 60 : id[0] === 's' ? 40 : 20) + done.right * 2
   for (const p of Object.values(s.projects)) total += (p.ok?.length ?? 0) * 40
   return total
 }

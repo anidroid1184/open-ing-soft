@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { LEVELS } from '../content/route.ts'
 import type { Step, Text } from '../content/types.ts'
 import type { Activity } from '../game/activities.ts'
-import { PASS } from '../game/store.ts'
+import { noteAnswer, PASS } from '../game/store.ts'
 import { ACCENT } from './Diagram.tsx'
 import { Icon } from './icons.tsx'
 import { StepView, type Answer } from './steps.tsx'
@@ -15,6 +15,17 @@ type Result = { title: Text; ok: boolean; answer?: ReactNode; mine?: ReactNode; 
 
 const isGraded = (step: Step) => step.kind !== 'watch' && step.kind !== 'read'
 const titleOf = (step: Step): Text => (step.kind === 'watch' || step.kind === 'read' ? step.title : step.ask ?? S.predict)
+
+/** A number that grows until it reaches the grade. */
+function CountUp({ to }: { to: number }) {
+  const [n, setN] = useState(() => (matchMedia('(prefers-reduced-motion: reduce)').matches ? to : 0))
+  useEffect(() => {
+    if (n >= to) return
+    const frame = requestAnimationFrame(() => setN(Math.min(to, n + Math.max(1, Math.round((to - n) / 12)))))
+    return () => cancelAnimationFrame(frame)
+  }, [n, to])
+  return <>{n}</>
+}
 
 export function Player({ activity, onClose }: { activity: Activity; onClose: () => void }) {
   const { t } = useText()
@@ -48,6 +59,7 @@ export function Player({ activity, onClose }: { activity: Activity; onClose: () 
     if (answered) return
     setAnswered(a)
     if (!graded) return
+    if (item.first && item.key) noteAnswer(item.key, a.ok, activity.id === 'review')
     if (item.first) setResults([...results, { title: titleOf(item.step), ...a }])
     if (a.ok) return
     if (activity.review.length) setMissed([...missed, item.lesson ?? 0])
@@ -78,7 +90,7 @@ export function Player({ activity, onClose }: { activity: Activity; onClose: () 
           <div className="end">
             <div className="grade">
               <h2>{t(heading)}</h2>
-              {total > 0 && <div className={`dial ${passed || !evaluation ? 'ok' : 'no'}`} style={{ '--g': grade } as React.CSSProperties}><strong>{Math.round(grade * 100)}<small>%</small></strong></div>}
+              {total > 0 && <div className={`dial ${passed || !evaluation ? 'ok' : 'no'}`} style={{ '--g': grade } as React.CSSProperties}><strong><CountUp to={Math.round(grade * 100)} /><small>%</small></strong></div>}
               {total > 0 && <p>{right} {t(S.of)} {total} {t(S.correctOf)}</p>}
               {exam && passed && <p>{t(S.examPassedText)}</p>}
               {kind === 'evaluation' && !passed && <p>{t(S.bossLostText)}</p>}

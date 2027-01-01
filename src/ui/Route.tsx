@@ -1,14 +1,22 @@
-import { useEffect, useRef, type CSSProperties } from 'react'
+import { useEffect, useRef, useState, type CSSProperties } from 'react'
+import { CASES } from '../content/cases.ts'
 import { CONTENT } from '../content/index.ts'
 import { findSection, LEVELS, SECTION_COUNT } from '../content/route.ts'
+import { moreFor } from '../content/library.ts'
+import { notesFor } from '../content/notes.ts'
+import { SIMS } from '../content/sims.ts'
 import { PROJECTS } from '../content/projects.ts'
 import type { StopKind } from '../content/types.ts'
 import { PASS, share, stateOf, useStudent, type SectionState } from '../game/store.ts'
 import { ACCENT, Diagram, Stack } from './Diagram.tsx'
 import { Icon } from './icons.tsx'
+import { CaseCard, Resource, useOrder } from './Library.tsx'
+import { SimCard } from './Simulators.tsx'
 import { S } from './strings.ts'
 import { useText } from './useText.ts'
 
+/** Resources of a section that are seen without asking for more. */
+const SHOWN = 6
 const percent = (n: number) => `${Math.round(n * 100)} %`
 
 function Status({ state }: { state: SectionState }) {
@@ -70,6 +78,10 @@ export function SectionPage({ id, play, back }: { id: string; play: (stop: strin
   const content = CONTENT[id]
   const state = stateOf(student, id)
   const top = useRef<HTMLHeadingElement>(null)
+  const [all, setAll] = useState(false)
+  const books = [...section.library, ...useOrder()(moreFor(id))]
+  const notes = notesFor(id)
+  const [ideas, mistake] = [notes.slice(0, 3), notes[3]]
   useEffect(() => { scrollTo(0, 0); top.current?.focus({ preventScroll: true }) }, [id])
 
   const kindName: Record<StopKind, string> = { exam: t(S.exam), lesson: t(S.lesson), lab: t(S.lab), desk: t(S.desk), boss: t(S.boss), library: t(S.library) }
@@ -104,6 +116,11 @@ export function SectionPage({ id, play, back }: { id: string; play: (stop: strin
               )
             })}
           </ol>
+          <h2 className="after">{t(S.notes)}</h2>
+          <ul className="ideas">{ideas.map((n) => <li key={n.en}>{t(n)}</li>)}</ul>
+          <div className="pitfall"><small>{t(S.mistake)}</small><p>{t(mistake)}</p></div>
+          {SIMS.filter((x) => x.section === id).map((x) => <SimCard key={x.id} id={x.id} />)}
+          {CASES[id] && <><h2 className="after">{t(S.realCase)}</h2><CaseCard it={CASES[id]} /></>}
         </section> : <section className="soon"><h2>{t(S.building)}</h2><p>{t(S.buildingText)}</p></section>}
         <aside>
           {content && <div className="exam-card">
@@ -116,10 +133,8 @@ export function SectionPage({ id, play, back }: { id: string; play: (stop: strin
           </div>}
           <h2>{t(S.library)}</h2>
           <p>{t(S.libraryText)}</p>
-          <ul className="shelf">{section.library.map((b, i) => {
-            const inside = <><span><strong>{b.title}{b.lang ? ' (es)' : ''}</strong><small>{b.url ? [t(S.free), b.part && t(b.part)].filter(Boolean).join(', ') : t(S.paid)}</small></span>{b.url && <Icon name="link" size={18} />}</>
-            return <li key={i}>{b.url ? <a href={b.url} target="_blank" rel="noreferrer">{inside}</a> : <div>{inside}</div>}</li>
-          })}</ul>
+          <ul className="shelf">{books.slice(0, all ? undefined : SHOWN).map((b, i) => <Resource key={i} book={b} />)}</ul>
+          {books.length > SHOWN && <button className="plain" aria-expanded={all} onClick={() => setAll(!all)}>{t(all ? S.less : S.more)}{!all && ` (${books.length - SHOWN})`}</button>}
         </aside>
       </main>
     </div>

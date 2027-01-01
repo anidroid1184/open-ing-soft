@@ -2,9 +2,10 @@ import { useState, type CSSProperties, type ReactNode } from 'react'
 import { CONTENT } from '../content/index.ts'
 import { LABS } from '../content/labs.ts'
 import { LEVELS, type Level } from '../content/route.ts'
+import { SIMS } from '../content/sims.ts'
 import type { Text } from '../content/types.ts'
-import { labActivity, QUIZ_SIZE, quizActivity, stopActivity, type Activity } from '../game/activities.ts'
-import { PASS, share, useStudent } from '../game/store.ts'
+import { labActivity, QUIZ_SIZE, quizActivity, reviewActivity, stepOf, stopActivity, type Activity } from '../game/activities.ts'
+import { dueOf, PASS, share, useStudent } from '../game/store.ts'
 import { for_, let_, num, print, ref, set, str, bin } from '../lang/ast.ts'
 import { source } from '../lang/judge.ts'
 import { run, type Result } from '../lang/run.ts'
@@ -12,6 +13,7 @@ import { Editor, Machine, usePlayback } from './Code.tsx'
 import { ACCENT } from './Diagram.tsx'
 import { Icon } from './icons.tsx'
 import { useErrorText } from './steps.tsx'
+import { SimCard } from './Simulators.tsx'
 import { S } from './strings.ts'
 import { useText } from './useText.ts'
 
@@ -53,6 +55,8 @@ export function LabsPage({ play }: { play: Play }) {
                 </button>
               ))}
             </div>
+            <h3>{t(S.simsTitle)}</h3>
+            <div className="cards three">{SIMS.filter((x) => x.section[0] === String(level.id)).map((x) => <SimCard key={x.id} id={x.id} />)}</div>
             <h3>{t(S.shortPractice)}</h3>
             <ul className="rows">
               {level.sections.filter((s) => CONTENT[s.id]).map((s) => {
@@ -69,12 +73,14 @@ export function LabsPage({ play }: { play: Play }) {
 
 export function QuizzesPage({ play }: { play: Play }) {
   const { t } = useText()
+  const due = dueOf(useStudent()).filter(stepOf)
   return (
     <>
       <PageHead title={S.quizzesTitle} text={S.quizzesText}>
         <button className="aside-card" onClick={() => play(quizActivity('quiz-all'))}><Icon name="exam" size={28} /><span><strong>{t(S.quizAll)}</strong><small>{QUIZ_SIZE.all} {t(S.questions)}</small><Best id="quiz-all" /></span><Icon name="arrow" size={20} /></button>
       </PageHead>
       <main className="groups">
+        <section className="group recall"><div><h2>{t(S.recall)}</h2><p>{due.length ? `${due.length} ${t(S.recallDue)}` : t(S.recallNone)}</p></div>{due.length > 0 && <button className="step" onClick={() => play(reviewActivity(due))}>{t(S.recallStart)}</button>}</section>
         {LEVELS.map((level) => (
           <LevelGroup key={level.id} level={level}>
             <ul className="rows">

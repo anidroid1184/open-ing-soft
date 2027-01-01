@@ -9,6 +9,7 @@
     "build": "tsc --noEmit && vite build",
     "test": "vitest run",
     "check:compilers": "node --experimental-strip-types scripts/check-compilers.ts",
+    "walk:sims": "node --experimental-strip-types scripts/walk-sims.ts",
     "walk": "node --experimental-strip-types scripts/walk.ts",
     "check:pages": "node --experimental-strip-types scripts/check-pages.ts",
     "check:links": "node --experimental-strip-types scripts/check-links.ts",
