@@ -117,7 +117,7 @@ function Order({ step, answered, onAnswer }: Props<'order'>) {
   const { t, w, lang } = useText()
   const code = source(step.body(w), lang)
   const lines = useMemo(() => {
-    const all = code.split('\n').map((text, i) => ({ text, i }))
+    const all = code.split('\n').filter((line) => line.trim()).map((text, i) => ({ text, i }))
     let mixed = shuffled(all)
     while (mixed.every((l, i) => l.i === i)) mixed = shuffled(all)
     return mixed

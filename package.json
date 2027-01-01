@@ -9,15 +9,14 @@
     "build": "tsc --noEmit && vite build",
     "test": "vitest run",
     "check:compilers": "node --experimental-strip-types scripts/check-compilers.ts",
+    "walk": "node --experimental-strip-types scripts/walk.ts",
     "check:pages": "node --experimental-strip-types scripts/check-pages.ts",
     "screenshots": "node scripts/screenshots.mjs"
   },
   "dependencies": {
     "@fontsource-variable/archivo": "^6.0.2",
-    "@fontsource-variable/gabarito": "^6.0.1",
     "@fontsource-variable/ibm-plex-sans": "^6.0.2",
     "@fontsource-variable/jetbrains-mono": "^6.0.2",
-    "@fontsource-variable/nunito-sans": "^6.0.2",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "sql.js": "^1.17.0"

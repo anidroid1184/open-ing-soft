@@ -1,12 +1,12 @@
 # open-ing-soft
 
-**Ingeniería de software, de cero a producción.** Una ruta abierta, ilustrada y animada que empieza en qué es una variable y llega hasta arquitectura, producción y agentes de IA.
+**Ingeniería de software, de cero a producción.** Un curso abierto, interactivo y animado que empieza en qué es una variable y llega hasta arquitectura, producción y agentes de IA.
 
 **Página:** https://anidroid1184.github.io/open-ing-soft/
 
-![Pantalla de inicio: el paisaje del nivel 1 y Chigui, el capibara que guía la ruta](docs/img/inicio.png)
+![Pantalla de inicio: los nueve niveles del curso, apilados como capas](docs/img/inicio.png)
 
-_English: an open, gamified path to learn software engineering from scratch, in Spanish, English and Chinese, with the programming language you choose. This README is in Spanish; the site and the code comments are in English too._
+_English: an open, interactive course to learn software engineering from scratch, in Spanish, English and Chinese, with the programming language you choose. This README is in Spanish; the site and the code comments are in English too._
 
 ## Por qué existe
 
@@ -14,6 +14,7 @@ Aprender ingeniería de software por cuenta propia suele significar saltar entre
 
 - **Desde cero.** La primera lección no supone nada.
 - **A tu manera.** Eliges el idioma y el lenguaje de programación, y puedes cambiarlos cuando quieras.
+- **Siempre sabes cómo vas.** Cada respuesta dice si está bien o mal y por qué, y cada sección termina con una evaluación con resultado.
 - **Sin repetir lo que ya sabes.** Cada sección tiene un examen para adelantarla.
 - **Pensar, no solo teclear.** Cada sección incluye un ejercicio de análisis y diseño.
 - **Abierto.** La biblioteca enlaza material gratuito. Los libros de pago aparecen solo por su nombre.
@@ -22,20 +23,35 @@ No es una universidad, no representa a ninguna y no entrega títulos.
 
 ## Cómo se ve
 
-| La sección | Una lección | El jefe | Tu perfil |
-| --- | --- | --- | --- |
-| ![Camino de paradas de la sección 1.1](docs/img/seccion.png) | ![Programa en Rust que se ejecuta línea por línea, con la memoria a la vista](docs/img/leccion.png) | ![Pregunta del jefe de la sección, con tres vidas](docs/img/jefe.png) | ![Perfil con experiencia, idioma y lenguaje](docs/img/perfil.png) |
+**El plan de estudios, con los nueve niveles**
+
+![Nivel 8, IA y agentes, con sus secciones](docs/img/nivel.png)
+
+**Una lección: el programa avanza línea por línea y se ve la memoria**
+
+![Búsqueda binaria en Rust, ejecutándose paso a paso](docs/img/leccion.png)
+
+**Un laboratorio de SQL, con una base de datos real en el navegador**
+
+![Consulta SQL correcta, con su tabla de resultados](docs/img/sql.png)
+
+**En el teléfono**
+
+| La sección | Cada respuesta | El resultado |
+| --- | --- | --- |
+| ![Actividades de la sección 5.1](docs/img/seccion.png) | ![Respuesta incorrecta, con la respuesta correcta al lado](docs/img/respuesta.png) | ![Evaluación con 20 %, pregunta por pregunta](docs/img/resultado.png) |
 
 ## Qué tiene hoy
 
 | | |
 | --- | --- |
-| Mapa completo | 9 niveles y 53 secciones, cada una con su biblioteca |
-| Secciones jugables | 1.1 Programas y variables, 1.2 Decisiones |
+| Curso completo | 9 niveles y 53 secciones, todas con contenido y biblioteca |
+| En cada sección | Lecciones, práctica, análisis y diseño, y evaluación. También un examen para adelantarla |
+| Ejercicios | 816 con calificación. De ellos, 120 son de escribir código, páginas web o consultas SQL |
 | Idiomas | Español, inglés y chino |
 | Lenguajes | Python, JavaScript, Java, C++, Go y Rust |
-| En cada sección jugable | 4 lecciones, laboratorio, mesa de diseño, jefe y examen para adelantarla |
-| Progreso | Experiencia, racha y perfil, guardados en tu navegador |
+| Aprobar | 70 % en la evaluación de una sección, 80 % en el examen para adelantarla |
+| Progreso | Resultados y perfil, guardados en tu navegador |
 
 ### La ruta
 
@@ -68,6 +84,8 @@ Abre la dirección que aparece en la terminal, normalmente http://localhost:5173
 | `pnpm test` | Resolver todos los ejercicios en los 3 idiomas y los 6 lenguajes |
 | `pnpm build` | Revisar los tipos y dejar la página lista en `dist/` |
 | `pnpm check:compilers` | Comparar el simulador con los compiladores reales. Necesita `python3`, `node`, `java`, `g++`, `go` y `rustc`. Para uno solo: `pnpm check:compilers rust` |
+| `pnpm check:pages` | Comprobar en Chrome los ejercicios de páginas web |
+| `pnpm walk` | Recorrer el curso completo en Chrome, a tamaño de teléfono. Necesita tener abierto `pnpm exec vite preview` |
 | `pnpm screenshots` | Volver a tomar las imágenes de este README. Necesita Chrome y tener abierto `pnpm exec vite preview` |
 
 ### Publicar tu propia copia
@@ -94,22 +112,24 @@ lección ──> programa en el lenguaje elegido ──> pantalla
 
 Por eso la misma lección sirve para seis lenguajes, corre en el teléfono sin instalar nada y puede mostrar la memoria en cada paso. Ningún código sale del navegador.
 
+Los ejercicios de HTML, CSS y JavaScript se abren en un marco aislado. Los de SQL usan [sql.js](https://sql.js.org), que es SQLite dentro del navegador.
+
 | Carpeta | Contenido |
 | --- | --- |
 | `src/lang/` | Lenguaje de las lecciones: escribir, leer, revisar, ejecutar y calificar |
 | `src/content/` | La ruta con su biblioteca y las secciones escritas |
-| `src/game/` | Progreso, experiencia y racha |
-| `src/ui/` | Pantallas, paisajes, Chigui, el editor y los textos |
+| `src/game/` | Progreso y resultados |
+| `src/ui/` | Pantallas, diagramas, el editor y los textos |
 | `tests/` | Pruebas de cada ejercicio |
-| `scripts/` | Comparación con compiladores reales e imágenes del README |
+| `scripts/` | Comparación con compiladores reales, recorrido del curso e imágenes del README |
 
 ### Límites del simulador
 
-El simulador entiende solo lo que se ha enseñado hasta la sección 1.2: variables, operaciones, mostrar en pantalla y condiciones. Si escribes algo más avanzado, te dice que llega después. No reemplaza a un compilador: los niveles siguientes van a necesitar ejecución real.
+El simulador entiende una parte común a los seis lenguajes: variables, operaciones, condiciones, ciclos, funciones y listas. No tiene diccionarios, clases, `break` ni bibliotecas. No reemplaza a un compilador: para los proyectos de cada nivel necesitas instalar el lenguaje en tu computador.
 
 ## Aportar
 
-**Una sección nueva.** Crea `src/content/section-X-Y.ts` tomando `section-1-1.ts` como ejemplo y agrégala en `src/content/index.ts`. Los tipos de ejercicio están en `src/content/types.ts`. Luego súmala a la lista de `scripts/check-compilers.ts`.
+**Una lección o un ejercicio.** El contenido está en `src/content/sections/`, un archivo por nivel. Las funciones para escribirlo están en `src/content/write.ts` y los tipos de ejercicio en `src/content/types.ts`. Si agregas código, compáralo con los compiladores reales: `pnpm check:compilers all 4.1`.
 
 **Un idioma.** Agrégalo a `LOCALES` en `src/content/types.ts`. TypeScript señala cada texto que falta traducir.
 
@@ -119,15 +139,18 @@ Antes de proponer un cambio, ejecuta `pnpm test` y `pnpm build`.
 
 ## Estado
 
-Es un prototipo. Falta que una persona experta revise las lecciones y que alguien que hable chino revise esa traducción.
+Es una primera versión completa. Falta:
+
+- Que personas expertas revisen las lecciones, y que alguien que hable chino revise esa traducción.
+- Hacer más difíciles algunas preguntas de selección, sobre todo en los niveles 6 a 9, donde la respuesta correcta suele ser la más larga.
+- Los proyectos de cada nivel están propuestos, pero la plataforma todavía no los califica.
 
 ## Planes a futuro
 
-- Escribir las secciones que siguen, empezando por ciclos y funciones
-- Trabajar más el diseño, las animaciones y los paisajes
+- Trabajar más el diseño y las animaciones
 - Servicio web con registro, para seguir tu progreso desde cualquier dispositivo
 - Proyectos por nivel, vinculados a tu GitHub y evaluados con pruebas automáticas
-- Ejecución real de código para los niveles avanzados
+- Ejecución real de código, con las bibliotecas de cada lenguaje
 - Más idiomas
 
 ## Inspiración
