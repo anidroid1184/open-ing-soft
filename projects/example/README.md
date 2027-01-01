@@ -1,17 +1,17 @@
-# Control de gastos
+# Expense tracker
 
-Ejemplo resuelto del proyecto del nivel 1. También sirve para probar la evaluación automática en cada cambio.
+Solved example of the level 1 project. It is also used to test the automatic grading on every change.
 
-## Instalar
+## Install
 
-Solo necesitas Python 3. No usa bibliotecas.
+You only need Python 3. It uses no libraries.
 
-## Uso
+## Usage
 
-El programa lee una orden por línea:
+The program reads one command per line:
 
 ```bash
 printf 'add food 12000\nadd bus 3000\ntotal\ntop\n' | bash run.sh
 ```
 
-Responde `ok`, `ok`, `15000` y `food`. Si una orden no se entiende, responde `error`.
+It answers `ok`, `ok`, `15000` and `food`. If it does not understand a command, it answers `error`.
