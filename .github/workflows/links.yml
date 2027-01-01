@@ -1,0 +1,22 @@
+# Opens every link of the library each week, and when the library changes.
+name: Links
+on:
+  schedule:
+    - cron: '0 12 * * 1'
+  push:
+    paths: [src/content/library.ts, src/content/route.ts, src/content/cases.ts, scripts/check-links.ts, .github/workflows/links.yml]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  links:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - run: node --experimental-strip-types scripts/check-links.ts

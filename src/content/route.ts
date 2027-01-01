@@ -1,6 +1,7 @@
 import { tx, type Text } from './types.ts'
 
-export type Book = { title: string; url?: string; part?: Text; lang?: 'es' }
+export type Kind = 'book' | 'course' | 'docs' | 'video' | 'article' | 'practice' | 'tool' | 'paper' | 'repo'
+export type Book = { title: string; url?: string; part?: Text; lang?: 'es' | 'zh'; kind?: Kind }
 export type Section = { id: string; title: Text; about: Text; library: Book[] }
 export type Level = { id: number; title: Text; project: Text; scene: SceneName; sections: Section[] }
 export type SceneName = 'dawn' | 'workshop' | 'library' | 'harbour' | 'cave' | 'studio' | 'city' | 'robots' | 'summit'
