@@ -168,7 +168,7 @@ export const section12: SectionContent = {
       steps: [
         {
           kind: 'choose', ask: tx('Análisis: «El envío es gratis desde 50». ¿Qué le preguntarías al cliente?', 'Analysis: “Delivery is free from 50”. What would you ask the client?', '分析：“满 50 免运费”。你会问客户什么？'),
-          right: tx('¿Exactamente 50 también es gratis?', 'Is exactly 50 free too?', '刚好 50 也免费吗？'), wrong: [tx('¿De qué color va el botón?', 'What colour is the button?', '按钮是什么颜色？'), tx('¿En qué lenguaje lo hago?', 'Which language should I use?', '用什么语言写？')],
+          right: tx('¿Exactamente 50 también es gratis?', 'Is exactly 50 free too?', '刚好 50 也免费吗？'), wrong: [tx('¿De qué color va el botón?', 'What colour is the button?', '按钮是什么颜色？'), tx('¿Cuántos pedidos hacen sus clientes cada mes?', 'How many orders do your customers place each month?', '您的顾客每个月下多少订单？'), tx('¿En qué lenguaje de programación lo quiere?', 'Which programming language do you want it in?', '您想用哪种编程语言？')],
           why: tx('Los errores viven en los bordes. Aclararlo antes cuesta una pregunta; después cuesta un cliente molesto.', 'Bugs live at the edges. Clearing it up beforehand costs a question; afterwards it costs an angry client.', '错误藏在边界上。事先弄清只需一个问题，事后却要面对生气的客户。'),
         },
         {
@@ -179,7 +179,7 @@ export const section12: SectionContent = {
         },
         {
           kind: 'choose', ask: tx('Decisión: mañana habrá 20 ciudades con reglas distintas. ¿Qué haces?', 'Decision: tomorrow there will be 20 cities with different rules. What do you do?', '决定：明天会有 20 个城市，规则各不相同。你怎么做？'),
-          right: tx('Guardar las reglas como datos y tener una sola condición que las lea', 'Keep the rules as data and have a single condition that reads them', '把规则存成数据，只用一个条件去读取'), wrong: [tx('Escribir 20 if seguidos', 'Write 20 ifs in a row', '连着写 20 个 if'), tx('Hacer 20 programas', 'Make 20 programs', '写 20 个程序')],
+          right: tx('Guardar las reglas como datos y tener una sola condición que las lea', 'Keep the rules as data and have a single condition that reads them', '把规则存成数据，只用一个条件去读取'), wrong: [tx('Escribir 20 if seguidos', 'Write 20 ifs in a row', '连着写 20 个 if'), tx('Hacer una copia del programa para cada ciudad y cambiar sus números', 'Make a copy of the program for each city and change its numbers', '为每个城市复制一份程序，再修改其中的数字'), tx('Poner las 20 reglas dentro de una sola condición muy larga con «o»', 'Put the 20 rules inside one very long condition joined with "or"', '把 20 条规则用“或”连成一个很长的条件')],
           why: tx('Cuando las reglas cambian más rápido que el código, conviene sacarlas del código. Lo verás en Listas y diccionarios.', 'When rules change faster than code, take them out of the code. You will see how in Lists and dictionaries.', '当规则比代码变得更快时，就把规则移出代码。在“列表和字典”里会学到。'),
         },
       ],

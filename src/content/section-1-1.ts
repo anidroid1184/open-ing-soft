@@ -66,7 +66,7 @@ export const section11: SectionContent = {
         },
         {
           kind: 'choose', ask: tx('Vas a guardar cuántas sillas hay. ¿Cuál nombre se entiende mejor?', 'You will store how many chairs there are. Which name is clearest?', '要保存椅子的数量，哪个名字最清楚？'),
-          right: tx('cantidad_sillas', 'chair_count', 'chair_count'), wrong: [tx('x', 'x', 'x'), tx('dato2', 'data2', 'data2')],
+          right: tx('cantidad_sillas', 'chair_count', 'chair_count'), wrong: [tx('dato2', 'data2', 'data2'), tx('numero_guardado', 'stored_number', 'stored_number'), tx('mi_variable_nueva', 'my_new_variable', 'my_new_variable')],
           why: tx('El nombre dice qué hay adentro. Quien lea el código te lo va a agradecer, y muchas veces serás tú.', 'The name says what is inside. Whoever reads the code will thank you, and often that is you.', '名字说明了里面是什么。读代码的人会感谢你，而那个人往往就是你自己。'),
         },
         {
@@ -209,7 +209,7 @@ export const section11: SectionContent = {
         {
           kind: 'choose', ask: tx('Decisión: ¿dónde guardas el precio por minuto?', 'Decision: where do you keep the price per minute?', '决定：每分钟价格应该放在哪里？'),
           right: tx('En una sola variable, y todo el programa la usa', 'In a single variable that the whole program uses', '放在一个变量里，整个程序都使用它'),
-          wrong: [tx('Escribo el número en cada cuenta', 'I write the number in every calculation', '在每次计算里都写这个数字'), tx('En un texto, para que se vea bonito', 'In a text, so it looks nice', '存成文本，看起来好看')],
+          wrong: [tx('Escribo el número en cada cuenta', 'I write the number in every calculation', '在每次计算里都写这个数字'), tx('En un texto junto al nombre del cliente, para verlo', 'In a text next to the customer name, to see it', '和顾客姓名一起存成文本，方便查看'), tx('En una variable distinta para cada cliente que llega', 'In a different variable for each customer who arrives', '每来一位顾客就用一个新的变量')],
           why: tx('Cuando el precio cambie, lo corriges en un solo lugar. Esa idea sostiene la arquitectura de sistemas enormes.', 'When the price changes, you fix it in one place. That idea holds up the architecture of huge systems.', '价格变化时只改一个地方。这个想法支撑着大型系统的架构。'),
         },
       ],
